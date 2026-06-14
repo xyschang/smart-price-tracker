@@ -2,241 +2,522 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Price Tracker V4</title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
     <style>
+        /* ── 全域背景 ── */
         body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            background: #0a0e1a;
+            color: #e2e8f0;
+            position: relative;
+            overflow-x: hidden;
         }
 
-        .dashboard-card {
+        /* 股市動態背景 Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            opacity: 0.18;
+        }
+
+        .page-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Header ── */
+        .site-header {
+            background: rgba(10,14,26,0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(99,179,237,0.2);
+            padding: 18px 0 14px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .site-header h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #63b3ed, #68d391, #63b3ed);
+            background-size: 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 4s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% }
+            100% { background-position: 200% }
+        }
+
+        /* ── 頁籤切換 ── */
+        .mode-tabs {
+            display: flex;
+            gap: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 6px;
+            width: fit-content;
+            margin: 0 auto 28px;
+        }
+
+        .mode-tab {
+            padding: 10px 32px;
+            border-radius: 8px;
             border: none;
-            border-radius: 16px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            background: transparent;
+            color: #94a3b8;
         }
 
-        .product-card {
+        .mode-tab.active {
+            background: linear-gradient(135deg, #1e40af, #0369a1);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(30,64,175,0.5);
+        }
+
+        /* ── 卡片 ── */
+        .glass-card {
+            background: rgba(15,23,42,0.75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(99,179,237,0.12);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .glass-card h4 {
+            color: #93c5fd;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        /* ── 統計卡片 ── */
+        .stat-card {
+            background: rgba(30,41,59,0.8);
+            border: 1px solid rgba(99,179,237,0.1);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-card .stat-label { color: #64748b; font-size: 0.85rem; margin-bottom: 6px; }
+        .stat-card .stat-value { font-size: 2rem; font-weight: 800; color: #e2e8f0; }
+
+        /* ── 輸入框 ── */
+        .form-control, .form-select {
+            background: rgba(30,41,59,0.9) !important;
+            border: 1px solid rgba(99,179,237,0.2) !important;
+            color: #e2e8f0 !important;
+            border-radius: 10px;
+        }
+
+        .form-control::placeholder { color: #475569 !important; }
+        .form-control:focus { border-color: #63b3ed !important; box-shadow: 0 0 0 3px rgba(99,179,237,0.15) !important; }
+
+        /* ── 按鈕 ── */
+        .btn-add {
+            background: linear-gradient(135deg, #1e40af, #0369a1);
             border: none;
-            border-radius: 16px;
+            color: white;
+            border-radius: 10px;
+            font-weight: 600;
+            padding: 8px 20px;
+            transition: all 0.2s;
         }
 
-        .chart-card {
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(30,64,175,0.4);
+            color: white;
+        }
+
+        .btn-danger-soft {
+            background: rgba(239,68,68,0.15);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: #f87171;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            padding: 4px 12px;
+            transition: all 0.2s;
+        }
+
+        .btn-danger-soft:hover {
+            background: rgba(239,68,68,0.3);
+            color: #fca5a5;
+        }
+
+        .btn-chart-soft {
+            background: rgba(99,179,237,0.12);
+            border: 1px solid rgba(99,179,237,0.25);
+            color: #93c5fd;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            padding: 4px 12px;
+            transition: all 0.2s;
+        }
+
+        .btn-chart-soft:hover {
+            background: rgba(99,179,237,0.25);
+            color: #bfdbfe;
+        }
+
+        /* ── 表格 ── */
+        .dark-table {
+            color: #e2e8f0;
+            border-collapse: separate;
+            border-spacing: 0 6px;
+        }
+
+        .dark-table thead th {
+            background: rgba(30,41,59,0.9);
+            color: #64748b;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
             border: none;
-            border-radius: 16px;
+            padding: 12px 16px;
+            cursor: pointer;
         }
 
-        .price-text {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #0d6efd;
+        .dark-table thead th:hover { color: #93c5fd; }
+
+        .dark-table tbody tr {
+            background: rgba(15,23,42,0.6);
+            transition: background 0.2s;
         }
+
+        .dark-table tbody tr:hover { background: rgba(30,41,59,0.9); }
+
+        .dark-table tbody td {
+            border: none;
+            padding: 14px 16px;
+            font-size: 0.92rem;
+        }
+
+        .dark-table tbody tr td:first-child { border-radius: 10px 0 0 10px; }
+        .dark-table tbody tr td:last-child  { border-radius: 0 10px 10px 0; }
+
+        /* ── 股票漲跌色 ── */
+        .up   { color: #f87171; font-weight: 700; }
+        .down { color: #34d399; font-weight: 700; }
+        .flat { color: #64748b; }
+
+        /* ── 股票代號標籤 ── */
+        .symbol-badge {
+            background: rgba(99,179,237,0.12);
+            border: 1px solid rgba(99,179,237,0.25);
+            color: #93c5fd;
+            border-radius: 6px;
+            padding: 2px 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── 圖表 ── */
+        .chart-wrapper {
+            position: relative;
+            height: 320px;
+        }
+
+        /* ── section 隱藏 ── */
+        .mode-section { display: none; }
+        .mode-section.active { display: block; }
+
+        /* ── 歷史紀錄 ── */
+        .history-item {
+            background: rgba(30,41,59,0.6);
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+            font-size: 0.88rem;
+            color: #94a3b8;
+            border-left: 3px solid rgba(99,179,237,0.3);
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0e1a; }
+        ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
 
         footer {
-            color: #888;
-            font-size: 0.9rem;
+            color: #334155;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 32px 0 20px;
         }
     </style>
 </head>
-
 <body>
+
+<!-- 股市動態背景 -->
+<canvas id="bgCanvas"></canvas>
+
+<div class="page-wrapper">
+
+<!-- Header -->
+<div class="site-header">
+    <div class="container d-flex align-items-center justify-content-between">
+        <h1>📊 Smart Price Tracker</h1>
+        <span style="color:#475569;font-size:0.8rem;">Flask · SQLite · Chart.js</span>
+    </div>
+</div>
 
 <div class="container py-4">
 
-    <!-- Header -->
-    <div class="text-center mb-4">
-        <h1 class="fw-bold">📊 Smart Price Tracker</h1>
-        <p class="text-muted">
-            Flask + SQLite + Chart.js + Render
-        </p>
-    </div>
-
-    <!-- Dashboard Cards -->
+    <!-- 統計卡片 -->
     <div class="row mb-4">
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-label">追蹤商品</div>
+                <div class="stat-value">{{ products|length }}</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-label">歷史紀錄</div>
+                <div class="stat-value">{{ history|length }}</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="stat-label">系統狀態</div>
+                <div class="stat-value" style="font-size:1.5rem;">🟢</div>
+            </div>
+        </div>
+    </div>
 
-        <div class="col-md-4 mb-3">
-            <div class="card dashboard-card shadow-sm">
-                <div class="card-body text-center">
-                    <h6 class="text-muted">商品數量</h6>
-                    <h2>{{ products|length }}</h2>
+    <!-- 頁籤切換 -->
+    <div class="mode-tabs">
+        <button class="mode-tab active" onclick="switchMode('product')">💰 商品追蹤</button>
+        <button class="mode-tab" onclick="switchMode('stock')">📈 股票模式</button>
+    </div>
+
+    <!-- ======== 商品模式 ======== -->
+    <div id="section-product" class="mode-section active">
+
+        <!-- 新增商品 -->
+        <div class="glass-card">
+            <h4>➕ 新增商品</h4>
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <input id="name" class="form-control" placeholder="商品名稱">
+                </div>
+                <div class="col-md-5">
+                    <input id="url" class="form-control" placeholder="商品網址">
+                </div>
+                <div class="col-md-2">
+                    <input id="target" class="form-control" placeholder="目標價格">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-add w-100" onclick="addProduct()">新增</button>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-4 mb-3">
-            <div class="card dashboard-card shadow-sm">
-                <div class="card-body text-center">
-                    <h6 class="text-muted">歷史紀錄</h6>
-                    <h2>{{ history|length }}</h2>
-                </div>
+        <!-- 商品表格 -->
+        <div class="glass-card">
+            <h4>💰 即時價格</h4>
+            <input type="text" id="searchInput" class="form-control mb-3" placeholder="🔍 搜尋商品...">
+            <div class="table-responsive">
+                <table id="productTable" class="table dark-table">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable(0)">商品名稱 ↕</th>
+                            <th onclick="sortTable(1)">目前價格 ↕</th>
+                            <th onclick="sortTable(2)">目標價格 ↕</th>
+                            <th onclick="sortTable(3)">漲跌 ↕</th>
+                            <th>狀態</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr>
+                            <td>{{ p.name }}</td>
+                            <td>{% if p.price %}NT$ {{ p.price }}{% else %}<span class="flat">無法取得</span>{% endif %}</td>
+                            <td>{% if p.target %}NT$ {{ p.target }}{% else %}<span class="flat">未設定</span>{% endif %}</td>
+                            <td>
+                                {% if p.change is not none %}
+                                    {% if p.change > 0 %}<span class="up">▲ {{ p.change }}</span>
+                                    {% elif p.change < 0 %}<span class="down">▼ {{ p.change | abs }}</span>
+                                    {% else %}<span class="flat">—</span>{% endif %}
+                                {% else %}<span class="flat">—</span>{% endif %}
+                            </td>
+                            <td>
+                                {% if p.price is not none and p.target and p.price <= p.target|int %}
+                                    <span class="badge" style="background:rgba(52,211,153,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.3)">✅ 已達標</span>
+                                {% elif p.price is none %}
+                                    <span class="badge" style="background:rgba(100,116,139,0.2);color:#64748b">無法取得</span>
+                                {% else %}
+                                    <span class="badge" style="background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.25)">❌ 未達標</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-chart-soft me-1" onclick="loadProductChart('{{ p.name }}')">圖表</button>
+                                <button class="btn btn-danger-soft" onclick="delProduct('{{ p.name }}')">刪除</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
         </div>
 
-        <div class="col-md-4 mb-3">
-            <div class="card dashboard-card shadow-sm">
-                <div class="card-body text-center">
-                    <h6 class="text-muted">系統狀態</h6>
-                    <h2>🟢 Online</h2>
+        <!-- 商品圖表 -->
+        <div class="glass-card">
+            <h4 id="productChartTitle">📈 價格走勢圖</h4>
+            <div class="chart-wrapper">
+                <canvas id="priceChart"></canvas>
+            </div>
+        </div>
+
+        <!-- 歷史紀錄 -->
+        <div class="glass-card">
+            <h4>📋 歷史紀錄</h4>
+            {% for h in history %}
+            <div class="history-item">{{ h[0] }} — NT$ {{ h[1] }} — {{ h[2] }}</div>
+            {% endfor %}
+        </div>
+
+    </div>
+
+    <!-- ======== 股票模式 ======== -->
+    <div id="section-stock" class="mode-section">
+
+        <!-- 新增股票 -->
+        <div class="glass-card">
+            <h4>➕ 新增追蹤股票</h4>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <input id="stockSymbol" class="form-control" placeholder="股票代號（例：AAPL、TSLA、2330.TW）">
                 </div>
+                <div class="col-md-2">
+                    <button class="btn btn-add w-100" onclick="addStock()">新增</button>
+                </div>
+            </div>
+            <small style="color:#475569;margin-top:8px;display:block;">
+                台股請加 .TW，例：2330.TW（台積電）、2317.TW（鴻海）
+            </small>
+        </div>
+
+        <!-- 股票表格 -->
+        <div class="glass-card">
+            <h4>📊 即時股價</h4>
+            <div class="table-responsive">
+                <table class="table dark-table" id="stockTable">
+                    <thead>
+                        <tr>
+                            <th>代號</th>
+                            <th>目前股價</th>
+                            <th>前日收盤</th>
+                            <th>漲跌</th>
+                            <th>漲跌幅</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTableBody">
+                        <tr><td colspan="6" class="text-center flat">載入中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 股票圖表 -->
+        <div class="glass-card">
+            <h4 id="stockChartTitle">📈 股票走勢圖（近 1 個月）</h4>
+            <div class="chart-wrapper">
+                <canvas id="stockChart"></canvas>
             </div>
         </div>
 
     </div>
 
-    <!-- Add Product -->
-    <div class="card shadow-sm mb-4 product-card">
-        <div class="card-body">
-
-            <h4 class="mb-3">➕ 新增商品</h4>
-
-            <div class="col-md-4 mb-2">
-                <input
-                     id="name"
-                    class="form-control"
-                    placeholder="商品名稱">
-            </div>
-
-            <div class="col-md-5 mb-2">
-                <input
-                    id="url"
-                    class="form-control"
-                    placeholder="商品網址">
-            </div>
-
-            <div class="col-md-2 mb-2">
-                <input
-                 id="target"
-                class="form-control"
-                placeholder="目標價格">
-            </div>
-
-            <div class="col-md-1 mb-2">
-                <button
-                    class="btn btn-primary w-100"
-                    onclick="add()">
-                    新增
-                </button>
-            </div>
-
-        </div>
-    </div>
-
-<!-- Products -->
-<h4 class="mb-3">💰 即時價格</h4>
-
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <input
-            type="text"
-            id="searchInput"
-            class="form-control mb-3"
-            placeholder="搜尋商品..."
-            onkeyup="searchProducts()">
-        <table id="productTable" class="table table-hover align-middle">
-            <thead>
-                <tr>
-                     <th onclick="sortTable(0)" style="cursor:pointer">商品名稱 ↕</th>
-                     <th onclick="sortTable(1)" style="cursor:pointer">目前價格 ↕</th>
-                     <th onclick="sortTable(2)" style="cursor:pointer">目標價格 ↕</th>
-                     <th onclick="sortTable(3)" style="cursor:pointer">漲跌 ↕</th>
-                     <th>狀態</th>
-                     <th>操作</th>
-                </tr>
-            </thead>
-<tbody>
-    {% for p in products %}
-    <tr>
-        <td>{{ p.name }}</td>
-
-        <td>
-            {% if p.price %}
-                NT$ {{ p.price }}
-            {% else %}
-                無法取得
-            {% endif %}
-        </td>
-
-        <td>
-            {% if p.target %}
-                NT$ {{ p.target }}
-            {% else %}
-                未設定
-            {% endif %}
-        </td>
-        <td>
-            {% if p.change is not none %}
-                {% if p.change > 0 %}
-                    <span class="text-danger">▲ {{ p.change }}</span>
-                {% elif p.change < 0 %}
-                    <span class="text-success">▼ {{ p.change | abs }}</span>
-                {% else %}
-                    —
-                {% endif %}
-            {% else %}
-                <span class="text-muted">持平</span>
-            {% endif %}
-        </td>
-
-        <td>
-            {% if p.price is not none and p.target and p.price <= p.target|int %}
-                <span class="badge bg-success">✅ 已達標</span>
-            {% elif p.price is none %}
-                <span class="badge bg-secondary">無法取得價格</span>
-            {% else %}
-                <span class="badge bg-danger">❌ 未達標</span>
-            {% endif %}
-        </td>
-
-        <td>
-            <button class="btn btn-outline-primary btn-sm" onclick="loadChart('{{ p.name }}')">
-                查看圖表
-            </button>
-
-            <button class="btn btn-outline-danger btn-sm" onclick="delItem('{{ p.name }}')">
-                刪除
-            </button>
-        </td>
-    </tr>
-     {% endfor %}
-</tbody>
-        </table>
-
-    </div>
 </div>
 
-    <!-- Chart -->
-    <h4 class="mt-4 mb-3">📈 價格走勢圖</h4>
+<footer>Smart Price Tracker V4 · Python Flask Project</footer>
 
-    <div class="card shadow-sm mb-4 chart-card">
-        <div class="card-body">
-            <canvas id="priceChart"></canvas>
-        </div>
-    </div>
-
-    <!-- History -->
-    <h4 class="mb-3">📋 歷史紀錄</h4>
-
-    {% for h in history %}
-    <div class="card shadow-sm mb-2">
-        <div class="card-body py-2">
-            {{ h[0] }} - NT$ {{ h[1] }} - {{ h[2] }}
-        </div>
-    </div>
-    {% endfor %}
-
-    <footer class="text-center mt-5">
-        Smart Price Tracker V4 | Python Flask Project
-    </footer>
-
-</div>
+</div><!-- page-wrapper -->
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <script>
-let priceChart = null;
+// ── 背景股市動畫 ──
+const canvas = document.getElementById("bgCanvas");
+const ctx = canvas.getContext("2d");
+let lines = [];
 
-function add() {
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+function initLines() {
+    lines = [];
+    const count = Math.floor(window.innerWidth / 80);
+    for (let i = 0; i < count; i++) {
+        lines.push({
+            x: Math.random() * window.innerWidth,
+            points: [],
+            speed: 0.4 + Math.random() * 0.6,
+            color: Math.random() > 0.5 ? "#34d399" : "#f87171",
+            maxPoints: 40 + Math.floor(Math.random() * 30)
+        });
+    }
+}
+initLines();
+
+function drawBg() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    lines.forEach(line => {
+        const last = line.points[line.points.length - 1];
+        const newY = last
+            ? Math.max(50, Math.min(canvas.height - 50, last + (Math.random() - 0.5) * 14))
+            : Math.random() * canvas.height;
+        line.points.push(newY);
+        if (line.points.length > line.maxPoints) line.points.shift();
+
+        ctx.beginPath();
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = 1.2;
+        line.points.forEach((y, i) => {
+            const x = line.x - (line.points.length - 1 - i) * 6;
+            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+    });
+    requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ── 模式切換 ──
+function switchMode(mode) {
+    document.querySelectorAll(".mode-section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".mode-tab").forEach(t => t.classList.remove("active"));
+    document.getElementById("section-" + mode).classList.add("active");
+    event.target.classList.add("active");
+
+    if (mode === "stock") loadStockList();
+}
+
+// ── 商品功能 ──
+let productChart = null;
+
+function addProduct() {
     fetch("/add", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
@@ -245,96 +526,199 @@ function add() {
             url: document.getElementById("url").value,
             target: document.getElementById("target").value
         })
-    }).then(() => location.reload())
+    }).then(() => location.reload());
 }
 
-function delItem(name) {
+function delProduct(name) {
     fetch("/delete", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({ name })
-    }).then(() => location.reload())
+    }).then(() => location.reload());
 }
 
-async function loadChart(productName) {
-    const res = await fetch(`/api/history/${encodeURIComponent(productName)}`);
+async function loadProductChart(name) {
+    const res = await fetch(`/api/history/${encodeURIComponent(name)}`);
     const data = await res.json();
+    document.getElementById("productChartTitle").textContent = `📈 ${name} 價格走勢`;
 
-    const labels = data.map(d => d.time);
-    const prices = data.map(d => d.price);
-
-    if (priceChart) {
-        priceChart.destroy();
-    }
-
-    priceChart = new Chart(document.getElementById("priceChart"), {
+    if (productChart) productChart.destroy();
+    productChart = new Chart(document.getElementById("priceChart"), {
         type: "line",
         data: {
-            labels: labels,
+            labels: data.map(d => d.time),
             datasets: [{
-                label: productName,
-                data: prices,
+                label: name,
+                data: data.map(d => d.price),
+                borderColor: "#63b3ed",
+                backgroundColor: "rgba(99,179,237,0.08)",
                 borderWidth: 2,
-                tension: 0.3
+                tension: 0.4,
+                fill: true,
+                pointRadius: 4,
+                pointBackgroundColor: "#63b3ed"
             }]
-        }
+        },
+        options: chartOptions("NT$")
     });
 }
+
 function searchProducts() {
-    const input = document.getElementById("searchInput").value.toLowerCase();
-    const rows = document.querySelectorAll("#productTable tbody tr");
-
-    rows.forEach(row => {
-        const productName = row.cells[0].innerText.toLowerCase();
-
-        if (productName.includes(input)) {
-            row.style.display = "";
-        } else {
-            row.style.display = "none";
-        }
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    document.querySelectorAll("#productTable tbody tr").forEach(row => {
+        row.style.display = row.cells[0].innerText.toLowerCase().includes(q) ? "" : "none";
     });
 }
-let sortDirection = true;
-"表格排序"
-function sortTable(columnIndex) {
+document.getElementById("searchInput").addEventListener("keyup", searchProducts);
 
-    const table = document.getElementById("productTable");
-    const tbody = table.querySelector("tbody");
-
+let sortDir = true;
+function sortTable(col) {
+    const tbody = document.querySelector("#productTable tbody");
     const rows = Array.from(tbody.querySelectorAll("tr"));
-
     rows.sort((a, b) => {
+        let av = a.cells[col].innerText.replace(/[NT$,▲▼\s]/g,"").trim();
+        let bv = b.cells[col].innerText.replace(/[NT$,▲▼\s]/g,"").trim();
+        const an = Number(av), bn = Number(bv);
+        if (!isNaN(an) && !isNaN(bn)) return sortDir ? an - bn : bn - an;
+        return sortDir ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    sortDir = !sortDir;
+    rows.forEach(r => tbody.appendChild(r));
+}
 
-        let aText = a.cells[columnIndex].innerText
-            .replace("NT$", "")
-            .replace(",", "")
-            .trim();
+// ── 股票功能 ──
+let stockChart = null;
 
-        let bText = b.cells[columnIndex].innerText
-            .replace("NT$", "")
-            .replace(",", "")
-            .trim();
+async function loadStockList() {
+    const res = await fetch("/api/stock/list");
+    const stocks = await res.json();
+    const tbody = document.getElementById("stockTableBody");
 
-        const aNum = Number(aText);
-        const bNum = Number(bText);
+    if (!stocks.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center flat" style="padding:24px">尚未追蹤任何股票，請新增股票代號</td></tr>`;
+        return;
+    }
 
-        if (!isNaN(aNum) && !isNaN(bNum)) {
-            return sortDirection
-                ? aNum - bNum
-                : bNum - aNum;
+    tbody.innerHTML = stocks.map(s => {
+        const price = s.price != null ? s.price : "—";
+        const prev  = s.prev_close != null ? s.prev_close : "—";
+        const chg   = s.change != null ? s.change : null;
+        const pct   = s.change_pct != null ? s.change_pct : null;
+
+        let chgHtml = `<span class="flat">—</span>`;
+        let pctHtml = `<span class="flat">—</span>`;
+        if (chg != null) {
+            const cls = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+            const arrow = chg > 0 ? "▲" : chg < 0 ? "▼" : "";
+            chgHtml = `<span class="${cls}">${arrow} ${Math.abs(chg)}</span>`;
+            pctHtml = `<span class="${cls}">${arrow} ${Math.abs(pct)}%</span>`;
         }
 
-        return sortDirection
-            ? aText.localeCompare(bText)
-            : bText.localeCompare(aText);
-    });
+        return `<tr>
+            <td><span class="symbol-badge">${s.symbol}</span></td>
+            <td style="font-weight:700">${price}</td>
+            <td style="color:#64748b">${prev}</td>
+            <td>${chgHtml}</td>
+            <td>${pctHtml}</td>
+            <td>
+                <button class="btn btn-chart-soft me-1" onclick="loadStockChart('${s.symbol}')">圖表</button>
+                <button class="btn btn-danger-soft" onclick="deleteStock('${s.symbol}')">刪除</button>
+            </td>
+        </tr>`;
+    }).join("");
 
-    sortDirection = !sortDirection;
-
-    rows.forEach(row => tbody.appendChild(row));
+    // 預設載入第一支股票圖表
+    if (stocks.length > 0 && stocks[0].price) {
+        loadStockChart(stocks[0].symbol);
+    }
 }
+
+async function addStock() {
+    const symbol = document.getElementById("stockSymbol").value.trim();
+    if (!symbol) return;
+    await fetch("/api/stock/add", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ symbol })
+    });
+    document.getElementById("stockSymbol").value = "";
+    loadStockList();
+}
+
+async function deleteStock(symbol) {
+    await fetch("/api/stock/delete", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ symbol })
+    });
+    loadStockList();
+}
+
+async function loadStockChart(symbol) {
+    document.getElementById("stockChartTitle").textContent = `📈 ${symbol} 走勢圖（近 1 個月）`;
+    const res = await fetch(`/api/stock/history/${symbol}`);
+    const data = await res.json();
+
+    if (stockChart) stockChart.destroy();
+
+    const prices = data.map(d => d.price);
+    const isUp = prices[prices.length - 1] >= prices[0];
+    const lineColor = isUp ? "#f87171" : "#34d399";
+
+    stockChart = new Chart(document.getElementById("stockChart"), {
+        type: "line",
+        data: {
+            labels: data.map(d => d.time),
+            datasets: [{
+                label: symbol,
+                data: prices,
+                borderColor: lineColor,
+                backgroundColor: isUp ? "rgba(248,113,113,0.07)" : "rgba(52,211,153,0.07)",
+                borderWidth: 2,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 3,
+                pointBackgroundColor: lineColor
+            }]
+        },
+        options: chartOptions("")
+    });
+}
+
+// ── Chart.js 共用設定 ──
+function chartOptions(unit) {
+    return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { labels: { color: "#94a3b8" } },
+            tooltip: {
+                backgroundColor: "rgba(15,23,42,0.92)",
+                titleColor: "#93c5fd",
+                bodyColor: "#e2e8f0",
+                borderColor: "rgba(99,179,237,0.2)",
+                borderWidth: 1
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: "#64748b", maxTicksLimit: 8 },
+                grid: { color: "rgba(99,179,237,0.05)" }
+            },
+            y: {
+                ticks: {
+                    color: "#64748b",
+                    callback: v => unit ? unit + " " + v : v
+                },
+                grid: { color: "rgba(99,179,237,0.06)" }
+            }
+        }
+    };
+}
+
+// 預設載入第一個商品圖表
 {% if products %}
-loadChart("{{ products[0].name }}");
+loadProductChart("{{ products[0].name }}");
 {% endif %}
 </script>
 
