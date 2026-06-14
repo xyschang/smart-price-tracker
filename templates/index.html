@@ -3,267 +3,196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Price Tracker V4</title>
+    <title>Smart Price Tracker V5</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        /* ── 全域背景 ── */
         body {
-            font-family: 'Arial', sans-serif;
+            font-family: Arial, sans-serif;
             min-height: 100vh;
             background: #0a0e1a;
             color: #e2e8f0;
-            position: relative;
             overflow-x: hidden;
         }
-
-        /* 股市動態背景 Canvas */
         #bgCanvas {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: 0;
-            opacity: 0.18;
+            position: fixed; top:0; left:0;
+            width:100%; height:100%;
+            z-index:0; opacity:0.15;
+            pointer-events: none;
         }
+        .page-wrapper { position:relative; z-index:1; }
 
-        .page-wrapper {
-            position: relative;
-            z-index: 1;
-        }
-
-        /* ── Header ── */
+        /* Header */
         .site-header {
-            background: rgba(10,14,26,0.85);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(99,179,237,0.2);
-            padding: 18px 0 14px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            background: rgba(10,14,26,0.88);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(99,179,237,0.18);
+            padding: 16px 0;
+            position: sticky; top:0; z-index:200;
         }
-
         .site-header h1 {
-            font-size: 1.6rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            background: linear-gradient(90deg, #63b3ed, #68d391, #63b3ed);
-            background-size: 200%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: shimmer 4s linear infinite;
+            font-size:1.5rem; font-weight:800; letter-spacing:1px;
+            background: linear-gradient(90deg,#63b3ed,#68d391,#a78bfa,#63b3ed);
+            background-size:300%;
+            -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+            animation: shimmer 5s linear infinite;
         }
+        @keyframes shimmer { 0%{background-position:0%} 100%{background-position:300%} }
 
-        @keyframes shimmer {
-            0% { background-position: 0% }
-            100% { background-position: 200% }
-        }
-
-        /* ── 頁籤切換 ── */
+        /* Tabs */
         .mode-tabs {
-            display: flex;
-            gap: 8px;
-            background: rgba(255,255,255,0.05);
-            border-radius: 12px;
-            padding: 6px;
-            width: fit-content;
-            margin: 0 auto 28px;
+            display:flex; gap:6px;
+            background:rgba(255,255,255,0.04);
+            border-radius:12px; padding:5px;
+            width:fit-content; margin:0 auto 24px;
         }
-
         .mode-tab {
-            padding: 10px 32px;
-            border-radius: 8px;
-            border: none;
-            font-weight: 700;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.25s;
-            background: transparent;
-            color: #94a3b8;
+            padding:9px 28px; border-radius:8px; border:none;
+            font-weight:700; font-size:0.9rem; cursor:pointer;
+            transition:all 0.22s; background:transparent; color:#94a3b8;
         }
-
         .mode-tab.active {
-            background: linear-gradient(135deg, #1e40af, #0369a1);
-            color: #fff;
-            box-shadow: 0 4px 14px rgba(30,64,175,0.5);
+            background:linear-gradient(135deg,#1e40af,#0369a1);
+            color:#fff; box-shadow:0 4px 14px rgba(30,64,175,0.45);
         }
 
-        /* ── 卡片 ── */
+        /* Glass card */
         .glass-card {
-            background: rgba(15,23,42,0.75);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(99,179,237,0.12);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 24px;
+            background:rgba(15,23,42,0.78);
+            backdrop-filter:blur(10px);
+            border:1px solid rgba(99,179,237,0.1);
+            border-radius:16px; padding:22px; margin-bottom:20px;
         }
+        .glass-card h4 { color:#93c5fd; font-weight:700; margin-bottom:14px; font-size:1rem; }
 
-        .glass-card h4 {
-            color: #93c5fd;
-            font-weight: 700;
-            margin-bottom: 16px;
-        }
-
-        /* ── 統計卡片 ── */
+        /* Stat cards */
         .stat-card {
-            background: rgba(30,41,59,0.8);
-            border: 1px solid rgba(99,179,237,0.1);
-            border-radius: 14px;
-            padding: 20px;
-            text-align: center;
-            transition: transform 0.2s;
+            background:rgba(30,41,59,0.82);
+            border:1px solid rgba(99,179,237,0.09);
+            border-radius:14px; padding:18px; text-align:center;
+            transition:transform 0.2s;
         }
+        .stat-card:hover { transform:translateY(-3px); }
+        .stat-label { color:#64748b; font-size:0.8rem; margin-bottom:4px; }
+        .stat-value { font-size:1.8rem; font-weight:800; }
 
-        .stat-card:hover { transform: translateY(-4px); }
-        .stat-card .stat-label { color: #64748b; font-size: 0.85rem; margin-bottom: 6px; }
-        .stat-card .stat-value { font-size: 2rem; font-weight: 800; color: #e2e8f0; }
-
-        /* ── 輸入框 ── */
+        /* Form */
         .form-control, .form-select {
-            background: rgba(30,41,59,0.9) !important;
-            border: 1px solid rgba(99,179,237,0.2) !important;
-            color: #e2e8f0 !important;
-            border-radius: 10px;
+            background:rgba(30,41,59,0.92) !important;
+            border:1px solid rgba(99,179,237,0.18) !important;
+            color:#e2e8f0 !important; border-radius:9px;
+        }
+        .form-control::placeholder { color:#475569 !important; }
+        .form-control:focus {
+            border-color:#63b3ed !important;
+            box-shadow:0 0 0 3px rgba(99,179,237,0.13) !important;
         }
 
-        .form-control::placeholder { color: #475569 !important; }
-        .form-control:focus { border-color: #63b3ed !important; box-shadow: 0 0 0 3px rgba(99,179,237,0.15) !important; }
-
-        /* ── 按鈕 ── */
+        /* Buttons */
         .btn-add {
-            background: linear-gradient(135deg, #1e40af, #0369a1);
-            border: none;
-            color: white;
-            border-radius: 10px;
-            font-weight: 600;
-            padding: 8px 20px;
-            transition: all 0.2s;
+            background:linear-gradient(135deg,#1e40af,#0369a1);
+            border:none; color:white; border-radius:9px;
+            font-weight:600; padding:8px 18px; transition:all 0.2s;
         }
+        .btn-add:hover { transform:translateY(-2px); box-shadow:0 5px 18px rgba(30,64,175,0.38); color:white; }
 
-        .btn-add:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(30,64,175,0.4);
-            color: white;
+        .btn-soft {
+            border-radius:7px; font-size:0.8rem; padding:3px 11px; transition:all 0.18s;
         }
+        .btn-blue  { background:rgba(99,179,237,0.11); border:1px solid rgba(99,179,237,0.22); color:#93c5fd; }
+        .btn-blue:hover  { background:rgba(99,179,237,0.22); color:#bfdbfe; }
+        .btn-red   { background:rgba(239,68,68,0.13); border:1px solid rgba(239,68,68,0.27); color:#f87171; }
+        .btn-red:hover   { background:rgba(239,68,68,0.25); color:#fca5a5; }
+        .btn-green { background:rgba(52,211,153,0.12); border:1px solid rgba(52,211,153,0.25); color:#34d399; }
+        .btn-green:hover { background:rgba(52,211,153,0.22); color:#6ee7b7; }
+        .btn-purple{ background:rgba(167,139,250,0.12); border:1px solid rgba(167,139,250,0.25); color:#a78bfa; }
+        .btn-purple:hover{ background:rgba(167,139,250,0.22); color:#c4b5fd; }
 
-        .btn-danger-soft {
-            background: rgba(239,68,68,0.15);
-            border: 1px solid rgba(239,68,68,0.3);
-            color: #f87171;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            padding: 4px 12px;
-            transition: all 0.2s;
-        }
-
-        .btn-danger-soft:hover {
-            background: rgba(239,68,68,0.3);
-            color: #fca5a5;
-        }
-
-        .btn-chart-soft {
-            background: rgba(99,179,237,0.12);
-            border: 1px solid rgba(99,179,237,0.25);
-            color: #93c5fd;
-            border-radius: 8px;
-            font-size: 0.82rem;
-            padding: 4px 12px;
-            transition: all 0.2s;
-        }
-
-        .btn-chart-soft:hover {
-            background: rgba(99,179,237,0.25);
-            color: #bfdbfe;
-        }
-
-        /* ── 表格 ── */
-        .dark-table {
-            color: #e2e8f0;
-            border-collapse: separate;
-            border-spacing: 0 6px;
-        }
-
+        /* Table */
+        .dark-table { color:#e2e8f0; border-collapse:separate; border-spacing:0 5px; }
         .dark-table thead th {
-            background: rgba(30,41,59,0.9);
-            color: #64748b;
-            font-size: 0.82rem;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            border: none;
-            padding: 12px 16px;
-            cursor: pointer;
+            background:rgba(30,41,59,0.92); color:#64748b;
+            font-size:0.78rem; text-transform:uppercase; letter-spacing:0.7px;
+            border:none; padding:11px 14px; cursor:pointer;
         }
+        .dark-table thead th:hover { color:#93c5fd; }
+        .dark-table tbody tr { background:rgba(15,23,42,0.58); transition:background 0.18s; }
+        .dark-table tbody tr:hover { background:rgba(30,41,59,0.88); }
+        .dark-table tbody td { border:none; padding:13px 14px; font-size:0.88rem; }
+        .dark-table tbody tr td:first-child { border-radius:9px 0 0 9px; }
+        .dark-table tbody tr td:last-child  { border-radius:0 9px 9px 0; }
 
-        .dark-table thead th:hover { color: #93c5fd; }
+        /* Colors */
+        .up   { color:#f87171; font-weight:700; }
+        .down { color:#34d399; font-weight:700; }
+        .flat { color:#64748b; }
 
-        .dark-table tbody tr {
-            background: rgba(15,23,42,0.6);
-            transition: background 0.2s;
-        }
-
-        .dark-table tbody tr:hover { background: rgba(30,41,59,0.9); }
-
-        .dark-table tbody td {
-            border: none;
-            padding: 14px 16px;
-            font-size: 0.92rem;
-        }
-
-        .dark-table tbody tr td:first-child { border-radius: 10px 0 0 10px; }
-        .dark-table tbody tr td:last-child  { border-radius: 0 10px 10px 0; }
-
-        /* ── 股票漲跌色 ── */
-        .up   { color: #f87171; font-weight: 700; }
-        .down { color: #34d399; font-weight: 700; }
-        .flat { color: #64748b; }
-
-        /* ── 股票代號標籤 ── */
         .symbol-badge {
-            background: rgba(99,179,237,0.12);
-            border: 1px solid rgba(99,179,237,0.25);
-            color: #93c5fd;
-            border-radius: 6px;
-            padding: 2px 10px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
+            background:rgba(99,179,237,0.1); border:1px solid rgba(99,179,237,0.22);
+            color:#93c5fd; border-radius:6px; padding:2px 9px;
+            font-size:0.82rem; font-weight:700; letter-spacing:0.4px;
         }
 
-        /* ── 圖表 ── */
-        .chart-wrapper {
-            position: relative;
-            height: 320px;
+        /* Checkbox compare */
+        .compare-cb {
+            width:16px; height:16px; cursor:pointer; accent-color:#63b3ed;
         }
 
-        /* ── section 隱藏 ── */
-        .mode-section { display: none; }
-        .mode-section.active { display: block; }
+        /* Chart */
+        .chart-wrapper { position:relative; height:300px; }
+        .chart-wrapper-lg { position:relative; height:380px; }
 
-        /* ── 歷史紀錄 ── */
+        /* Mode sections */
+        .mode-section { display:none; }
+        .mode-section.active { display:block; }
+
+        /* History */
         .history-item {
-            background: rgba(30,41,59,0.6);
-            border-radius: 8px;
-            padding: 10px 16px;
-            margin-bottom: 8px;
-            font-size: 0.88rem;
-            color: #94a3b8;
-            border-left: 3px solid rgba(99,179,237,0.3);
+            background:rgba(30,41,59,0.55); border-radius:7px;
+            padding:9px 14px; margin-bottom:6px; font-size:0.85rem;
+            color:#94a3b8; border-left:3px solid rgba(99,179,237,0.28);
         }
 
-        /* ── Scrollbar ── */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0a0e1a; }
-        ::-webkit-scrollbar-thumb { background: #1e3a5f; border-radius: 3px; }
+        /* AI Panel */
+        .ai-panel {
+            background:rgba(10,20,40,0.9);
+            border:1px solid rgba(167,139,250,0.2);
+            border-radius:14px; padding:20px; margin-top:16px;
+        }
+        .ai-panel h5 { color:#a78bfa; font-weight:700; margin-bottom:12px; }
+        .ai-text { color:#cbd5e1; line-height:1.8; font-size:0.92rem; white-space:pre-wrap; }
 
-        footer {
-            color: #334155;
-            font-size: 0.85rem;
-            text-align: center;
-            padding: 32px 0 20px;
+        .stat-row {
+            display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;
+        }
+        .stat-pill {
+            background:rgba(30,41,59,0.8);
+            border:1px solid rgba(99,179,237,0.12);
+            border-radius:8px; padding:8px 14px;
+            font-size:0.82rem;
+        }
+        .stat-pill .pill-label { color:#64748b; margin-bottom:2px; font-size:0.75rem; }
+        .stat-pill .pill-value { color:#e2e8f0; font-weight:700; }
+
+        .ai-loading {
+            display:none; text-align:center; padding:24px;
+            color:#a78bfa; font-size:0.92rem;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:#0a0e1a; }
+        ::-webkit-scrollbar-thumb { background:#1e3a5f; border-radius:3px; }
+
+        footer { color:#2d3748; font-size:0.82rem; text-align:center; padding:28px 0 16px; }
+
+        @media(max-width:768px){
+            .mode-tab { padding:8px 16px; font-size:0.82rem; }
+            .stat-value { font-size:1.4rem; }
         }
     </style>
 </head>
 <body>
 
-<!-- 股市動態背景 -->
 <canvas id="bgCanvas"></canvas>
 
 <div class="page-wrapper">
@@ -271,15 +200,15 @@
 <!-- Header -->
 <div class="site-header">
     <div class="container d-flex align-items-center justify-content-between">
-        <h1>📊 Smart Price Tracker</h1>
-        <span style="color:#475569;font-size:0.8rem;">Flask · SQLite · Chart.js</span>
+        <h1>📊 Smart Price Tracker <span style="font-size:0.7rem;color:#475569;-webkit-text-fill-color:#475569">V5</span></h1>
+        <span style="color:#334155;font-size:0.78rem;">Flask · SQLite · Chart.js · Claude AI</span>
     </div>
 </div>
 
 <div class="container py-4">
 
-    <!-- 統計卡片 -->
-    <div class="row mb-4">
+    <!-- Stats -->
+    <div class="row mb-4 g-3">
         <div class="col-4">
             <div class="stat-card">
                 <div class="stat-label">追蹤商品</div>
@@ -295,97 +224,81 @@
         <div class="col-4">
             <div class="stat-card">
                 <div class="stat-label">系統狀態</div>
-                <div class="stat-value" style="font-size:1.5rem;">🟢</div>
+                <div class="stat-value" style="font-size:1.4rem">🟢 Online</div>
             </div>
         </div>
     </div>
 
-    <!-- 頁籤切換 -->
+    <!-- Mode Tabs -->
     <div class="mode-tabs">
-        <button class="mode-tab active" onclick="switchMode('product')">💰 商品追蹤</button>
-        <button class="mode-tab" onclick="switchMode('stock')">📈 股票模式</button>
+        <button class="mode-tab active" id="tab-product" onclick="switchMode('product',this)">💰 商品追蹤</button>
+        <button class="mode-tab" id="tab-stock"   onclick="switchMode('stock',this)">📈 股票模式</button>
     </div>
 
     <!-- ======== 商品模式 ======== -->
     <div id="section-product" class="mode-section active">
 
-        <!-- 新增商品 -->
         <div class="glass-card">
             <h4>➕ 新增商品</h4>
             <div class="row g-2">
-                <div class="col-md-3">
-                    <input id="name" class="form-control" placeholder="商品名稱">
-                </div>
-                <div class="col-md-5">
-                    <input id="url" class="form-control" placeholder="商品網址">
-                </div>
-                <div class="col-md-2">
-                    <input id="target" class="form-control" placeholder="目標價格">
-                </div>
-                <div class="col-md-2">
-                    <button class="btn btn-add w-100" onclick="addProduct()">新增</button>
-                </div>
+                <div class="col-md-3"><input id="name"   class="form-control" placeholder="商品名稱"></div>
+                <div class="col-md-5"><input id="url"    class="form-control" placeholder="商品網址"></div>
+                <div class="col-md-2"><input id="target" class="form-control" placeholder="目標價格"></div>
+                <div class="col-md-2"><button class="btn btn-add w-100" onclick="addProduct()">新增</button></div>
             </div>
         </div>
 
-        <!-- 商品表格 -->
         <div class="glass-card">
             <h4>💰 即時價格</h4>
             <input type="text" id="searchInput" class="form-control mb-3" placeholder="🔍 搜尋商品...">
             <div class="table-responsive">
                 <table id="productTable" class="table dark-table">
-                    <thead>
-                        <tr>
-                            <th onclick="sortTable(0)">商品名稱 ↕</th>
-                            <th onclick="sortTable(1)">目前價格 ↕</th>
-                            <th onclick="sortTable(2)">目標價格 ↕</th>
-                            <th onclick="sortTable(3)">漲跌 ↕</th>
-                            <th>狀態</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
+                    <thead><tr>
+                        <th onclick="sortTable(0)">商品名稱 ↕</th>
+                        <th onclick="sortTable(1)">目前價格 ↕</th>
+                        <th onclick="sortTable(2)">目標價格 ↕</th>
+                        <th onclick="sortTable(3)">漲跌 ↕</th>
+                        <th>狀態</th>
+                        <th>操作</th>
+                    </tr></thead>
                     <tbody>
-                        {% for p in products %}
-                        <tr>
-                            <td>{{ p.name }}</td>
-                            <td>{% if p.price %}NT$ {{ p.price }}{% else %}<span class="flat">無法取得</span>{% endif %}</td>
-                            <td>{% if p.target %}NT$ {{ p.target }}{% else %}<span class="flat">未設定</span>{% endif %}</td>
-                            <td>
-                                {% if p.change is not none %}
-                                    {% if p.change > 0 %}<span class="up">▲ {{ p.change }}</span>
-                                    {% elif p.change < 0 %}<span class="down">▼ {{ p.change | abs }}</span>
-                                    {% else %}<span class="flat">—</span>{% endif %}
+                    {% for p in products %}
+                    <tr>
+                        <td>{{ p.name }}</td>
+                        <td>{% if p.price %}NT$ {{ p.price }}{% else %}<span class="flat">無法取得</span>{% endif %}</td>
+                        <td>{% if p.target %}NT$ {{ p.target }}{% else %}<span class="flat">未設定</span>{% endif %}</td>
+                        <td>
+                            {% if p.change is not none %}
+                                {% if p.change > 0 %}<span class="up">▲ {{ p.change }}</span>
+                                {% elif p.change < 0 %}<span class="down">▼ {{ p.change|abs }}</span>
                                 {% else %}<span class="flat">—</span>{% endif %}
-                            </td>
-                            <td>
-                                {% if p.price is not none and p.target and p.price <= p.target|int %}
-                                    <span class="badge" style="background:rgba(52,211,153,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.3)">✅ 已達標</span>
-                                {% elif p.price is none %}
-                                    <span class="badge" style="background:rgba(100,116,139,0.2);color:#64748b">無法取得</span>
-                                {% else %}
-                                    <span class="badge" style="background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.25)">❌ 未達標</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <button class="btn btn-chart-soft me-1" onclick="loadProductChart('{{ p.name }}')">圖表</button>
-                                <button class="btn btn-danger-soft" onclick="delProduct('{{ p.name }}')">刪除</button>
-                            </td>
-                        </tr>
-                        {% endfor %}
+                            {% else %}<span class="flat">—</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if p.price is not none and p.target and p.price <= p.target|int %}
+                                <span class="badge" style="background:rgba(52,211,153,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.28)">✅ 已達標</span>
+                            {% elif p.price is none %}
+                                <span class="badge" style="background:rgba(100,116,139,0.18);color:#64748b">無法取得</span>
+                            {% else %}
+                                <span class="badge" style="background:rgba(239,68,68,0.13);color:#f87171;border:1px solid rgba(239,68,68,0.23)">❌ 未達標</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-soft btn-blue me-1" onclick="loadProductChart('{{ p.name }}')">圖表</button>
+                            <button class="btn btn-soft btn-red"  onclick="delProduct('{{ p.name }}')">刪除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 商品圖表 -->
         <div class="glass-card">
             <h4 id="productChartTitle">📈 價格走勢圖</h4>
-            <div class="chart-wrapper">
-                <canvas id="priceChart"></canvas>
-            </div>
+            <div class="chart-wrapper"><canvas id="priceChart"></canvas></div>
         </div>
 
-        <!-- 歷史紀錄 -->
         <div class="glass-card">
             <h4>📋 歷史紀錄</h4>
             {% for h in history %}
@@ -398,119 +311,160 @@
     <!-- ======== 股票模式 ======== -->
     <div id="section-stock" class="mode-section">
 
-        <!-- 新增股票 -->
+        <!-- 新增 -->
         <div class="glass-card">
             <h4>➕ 新增追蹤股票</h4>
             <div class="row g-2">
                 <div class="col-md-4">
-                    <input id="stockSymbol" class="form-control" placeholder="股票代號（例：AAPL、TSLA、2330.TW）">
+                    <input id="stockSymbol" class="form-control" placeholder="股票代號（AAPL、TSLA、2330.TW）"
+                           onkeydown="if(event.key==='Enter')addStock()">
                 </div>
                 <div class="col-md-2">
                     <button class="btn btn-add w-100" onclick="addStock()">新增</button>
                 </div>
             </div>
-            <small style="color:#475569;margin-top:8px;display:block;">
-                台股請加 .TW，例：2330.TW（台積電）、2317.TW（鴻海）
-            </small>
+            <small style="color:#334155;margin-top:6px;display:block">台股加 .TW，例：2330.TW（台積電）、0050.TW（元大50）</small>
         </div>
 
-        <!-- 股票表格 -->
+        <!-- 即時股價表格 -->
         <div class="glass-card">
-            <h4>📊 即時股價</h4>
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <h4 class="mb-0">📊 即時股價</h4>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-soft btn-purple" onclick="toggleCompareMode()">🔀 比較模式</button>
+                    <button class="btn btn-soft btn-green"  onclick="loadCompareChart()" id="btnCompare" style="display:none">📊 比較圖表</button>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table dark-table" id="stockTable">
-                    <thead>
-                        <tr>
-                            <th>代號</th>
-                            <th>目前股價</th>
-                            <th>前日收盤</th>
-                            <th>漲跌</th>
-                            <th>漲跌幅</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
+                    <thead><tr>
+                        <th id="thCompare" style="display:none;width:40px"></th>
+                        <th>代號</th>
+                        <th>目前股價</th>
+                        <th>前日收盤</th>
+                        <th>漲跌</th>
+                        <th>漲跌幅</th>
+                        <th>操作</th>
+                    </tr></thead>
                     <tbody id="stockTableBody">
-                        <tr><td colspan="6" class="text-center flat">載入中...</td></tr>
+                        <tr><td colspan="7" class="text-center flat" style="padding:20px">載入中...</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 股票圖表 -->
+        <!-- 單支走勢圖 -->
+        <div class="glass-card" id="singleChartCard">
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <h4 class="mb-0" id="stockChartTitle">📈 股票走勢圖</h4>
+                <div class="d-flex align-items-center gap-2">
+                    <select id="periodSelect" class="form-select" style="width:auto;font-size:0.85rem" onchange="reloadStockChart()">
+                        <option value="1mo">1 個月</option>
+                        <option value="3mo" selected>3 個月</option>
+                        <option value="6mo">6 個月</option>
+                        <option value="1y">1 年</option>
+                    </select>
+                </div>
+            </div>
+            <div class="chart-wrapper-lg"><canvas id="stockChart"></canvas></div>
+        </div>
+
+        <!-- 整合比較圖 -->
+        <div class="glass-card" id="compareChartCard" style="display:none">
+            <h4>🔀 多股比較圖（標準化 %）</h4>
+            <div class="chart-wrapper-lg"><canvas id="compareChart"></canvas></div>
+            <small style="color:#475569;margin-top:8px;display:block">以各股起始日收盤價為基準，顯示相對漲跌幅，方便跨股票比較</small>
+        </div>
+
+        <!-- AI 分析 -->
         <div class="glass-card">
-            <h4 id="stockChartTitle">📈 股票走勢圖（近 1 個月）</h4>
-            <div class="chart-wrapper">
-                <canvas id="stockChart"></canvas>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <h4 class="mb-0">🤖 AI 分析建議</h4>
+                <button class="btn btn-soft btn-purple" id="btnAI" onclick="runAI()">分析目前股票</button>
+            </div>
+            <div class="ai-loading" id="aiLoading">
+                <div class="mb-2">⏳ Claude 正在分析數據...</div>
+                <div style="color:#475569;font-size:0.82rem">通常需要 5–10 秒</div>
+            </div>
+            <div class="ai-panel" id="aiPanel" style="display:none">
+                <h5>📊 數據摘要</h5>
+                <div class="stat-row" id="aiStats"></div>
+                <h5 style="margin-top:4px">💡 Claude 建議</h5>
+                <div class="ai-text" id="aiText"></div>
             </div>
         </div>
 
     </div>
 
 </div>
-
-<footer>Smart Price Tracker V4 · Python Flask Project</footer>
-
-</div><!-- page-wrapper -->
+<footer>Smart Price Tracker V5 · Python Flask · Claude AI</footer>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-// ── 背景股市動畫 ──
-const canvas = document.getElementById("bgCanvas");
-const ctx = canvas.getContext("2d");
-let lines = [];
+// ── localStorage keys ──
+const LS = {
+    mode:       "spt_mode",
+    lastStock:  "spt_last_stock",
+    period:     "spt_period",
+    compare:    "spt_compare_mode"
+};
 
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+// ── 背景動畫 ──
+const bgCanvas = document.getElementById("bgCanvas");
+const bgCtx    = bgCanvas.getContext("2d");
+let bgLines    = [];
+
+function resizeBg() {
+    bgCanvas.width  = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
 }
-resizeCanvas();
-window.addEventListener("resize", resizeCanvas);
+resizeBg();
+window.addEventListener("resize", resizeBg);
 
-function initLines() {
-    lines = [];
-    const count = Math.floor(window.innerWidth / 80);
-    for (let i = 0; i < count; i++) {
-        lines.push({
+function initBgLines() {
+    bgLines = [];
+    const n = Math.floor(window.innerWidth / 90);
+    for (let i = 0; i < n; i++) {
+        bgLines.push({
             x: Math.random() * window.innerWidth,
-            points: [],
-            speed: 0.4 + Math.random() * 0.6,
+            pts: [],
             color: Math.random() > 0.5 ? "#34d399" : "#f87171",
-            maxPoints: 40 + Math.floor(Math.random() * 30)
+            max: 35 + Math.floor(Math.random() * 25)
         });
     }
 }
-initLines();
+initBgLines();
 
 function drawBg() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    lines.forEach(line => {
-        const last = line.points[line.points.length - 1];
-        const newY = last
-            ? Math.max(50, Math.min(canvas.height - 50, last + (Math.random() - 0.5) * 14))
-            : Math.random() * canvas.height;
-        line.points.push(newY);
-        if (line.points.length > line.maxPoints) line.points.shift();
-
-        ctx.beginPath();
-        ctx.strokeStyle = line.color;
-        ctx.lineWidth = 1.2;
-        line.points.forEach((y, i) => {
-            const x = line.x - (line.points.length - 1 - i) * 6;
-            i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+    bgLines.forEach(l => {
+        const last = l.pts[l.pts.length-1];
+        const ny = last
+            ? Math.max(40, Math.min(bgCanvas.height-40, last + (Math.random()-0.5)*12))
+            : Math.random()*bgCanvas.height;
+        l.pts.push(ny);
+        if (l.pts.length > l.max) l.pts.shift();
+        bgCtx.beginPath();
+        bgCtx.strokeStyle = l.color;
+        bgCtx.lineWidth = 1.1;
+        l.pts.forEach((y,i)=>{
+            const x = l.x - (l.pts.length-1-i)*5;
+            i===0 ? bgCtx.moveTo(x,y) : bgCtx.lineTo(x,y);
         });
-        ctx.stroke();
+        bgCtx.stroke();
     });
     requestAnimationFrame(drawBg);
 }
 drawBg();
 
-// ── 模式切換 ──
-function switchMode(mode) {
-    document.querySelectorAll(".mode-section").forEach(s => s.classList.remove("active"));
-    document.querySelectorAll(".mode-tab").forEach(t => t.classList.remove("active"));
-    document.getElementById("section-" + mode).classList.add("active");
-    event.target.classList.add("active");
-
+// ── 模式切換（記憶） ──
+function switchMode(mode, btn) {
+    document.querySelectorAll(".mode-section").forEach(s=>s.classList.remove("active"));
+    document.querySelectorAll(".mode-tab").forEach(t=>t.classList.remove("active"));
+    document.getElementById("section-"+mode).classList.add("active");
+    btn.classList.add("active");
+    localStorage.setItem(LS.mode, mode);
     if (mode === "stock") loadStockList();
 }
 
@@ -518,208 +472,338 @@ function switchMode(mode) {
 let productChart = null;
 
 function addProduct() {
-    fetch("/add", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-            name: document.getElementById("name").value,
-            url: document.getElementById("url").value,
-            target: document.getElementById("target").value
+    fetch("/add",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            name:  document.getElementById("name").value,
+            url:   document.getElementById("url").value,
+            target:document.getElementById("target").value
         })
-    }).then(() => location.reload());
+    }).then(()=>location.reload());
 }
 
 function delProduct(name) {
-    fetch("/delete", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ name })
-    }).then(() => location.reload());
+    fetch("/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name})
+    }).then(()=>location.reload());
 }
 
 async function loadProductChart(name) {
-    const res = await fetch(`/api/history/${encodeURIComponent(name)}`);
+    const res  = await fetch(`/api/history/${encodeURIComponent(name)}`);
     const data = await res.json();
     document.getElementById("productChartTitle").textContent = `📈 ${name} 價格走勢`;
-
     if (productChart) productChart.destroy();
-    productChart = new Chart(document.getElementById("priceChart"), {
-        type: "line",
-        data: {
-            labels: data.map(d => d.time),
-            datasets: [{
-                label: name,
-                data: data.map(d => d.price),
-                borderColor: "#63b3ed",
-                backgroundColor: "rgba(99,179,237,0.08)",
-                borderWidth: 2,
-                tension: 0.4,
-                fill: true,
-                pointRadius: 4,
-                pointBackgroundColor: "#63b3ed"
+    productChart = new Chart(document.getElementById("priceChart"),{
+        type:"line",
+        data:{
+            labels: data.map(d=>d.time),
+            datasets:[{
+                label:name, data:data.map(d=>d.price),
+                borderColor:"#63b3ed",
+                backgroundColor:"rgba(99,179,237,0.07)",
+                borderWidth:2, tension:0.4, fill:true,
+                pointRadius:4, pointBackgroundColor:"#63b3ed"
             }]
         },
-        options: chartOptions("NT$")
+        options: makeChartOptions("NT$")
     });
 }
 
-function searchProducts() {
+document.getElementById("searchInput").addEventListener("keyup", ()=>{
     const q = document.getElementById("searchInput").value.toLowerCase();
-    document.querySelectorAll("#productTable tbody tr").forEach(row => {
+    document.querySelectorAll("#productTable tbody tr").forEach(row=>{
         row.style.display = row.cells[0].innerText.toLowerCase().includes(q) ? "" : "none";
     });
-}
-document.getElementById("searchInput").addEventListener("keyup", searchProducts);
+});
 
 let sortDir = true;
 function sortTable(col) {
     const tbody = document.querySelector("#productTable tbody");
-    const rows = Array.from(tbody.querySelectorAll("tr"));
-    rows.sort((a, b) => {
+    const rows  = Array.from(tbody.querySelectorAll("tr"));
+    rows.sort((a,b)=>{
         let av = a.cells[col].innerText.replace(/[NT$,▲▼\s]/g,"").trim();
         let bv = b.cells[col].innerText.replace(/[NT$,▲▼\s]/g,"").trim();
-        const an = Number(av), bn = Number(bv);
-        if (!isNaN(an) && !isNaN(bn)) return sortDir ? an - bn : bn - an;
-        return sortDir ? av.localeCompare(bv) : bv.localeCompare(av);
+        const an=Number(av), bn=Number(bv);
+        if (!isNaN(an)&&!isNaN(bn)) return sortDir?an-bn:bn-an;
+        return sortDir?av.localeCompare(bv):bv.localeCompare(av);
     });
     sortDir = !sortDir;
-    rows.forEach(r => tbody.appendChild(r));
+    rows.forEach(r=>tbody.appendChild(r));
 }
 
 // ── 股票功能 ──
-let stockChart = null;
+let stockChart   = null;
+let compareChart = null;
+let compareMode  = false;
+let currentSymbol = null;
+let stocksCache   = [];
 
 async function loadStockList() {
-    const res = await fetch("/api/stock/list");
-    const stocks = await res.json();
-    const tbody = document.getElementById("stockTableBody");
+    const res    = await fetch("/api/stock/list");
+    stocksCache  = await res.json();
+    const tbody  = document.getElementById("stockTableBody");
+    const thCmp  = document.getElementById("thCompare");
+    const showCb = compareMode;
 
-    if (!stocks.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center flat" style="padding:24px">尚未追蹤任何股票，請新增股票代號</td></tr>`;
+    if (!stocksCache.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center flat" style="padding:22px">尚未追蹤任何股票，請輸入股票代號新增</td></tr>`;
         return;
     }
 
-    tbody.innerHTML = stocks.map(s => {
+    tbody.innerHTML = stocksCache.map(s=>{
         const price = s.price != null ? s.price : "—";
         const prev  = s.prev_close != null ? s.prev_close : "—";
-        const chg   = s.change != null ? s.change : null;
-        const pct   = s.change_pct != null ? s.change_pct : null;
-
-        let chgHtml = `<span class="flat">—</span>`;
-        let pctHtml = `<span class="flat">—</span>`;
+        const chg   = s.change;
+        const pct   = s.change_pct;
+        let chgH="<span class='flat'>—</span>", pctH="<span class='flat'>—</span>";
         if (chg != null) {
-            const cls = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
-            const arrow = chg > 0 ? "▲" : chg < 0 ? "▼" : "";
-            chgHtml = `<span class="${cls}">${arrow} ${Math.abs(chg)}</span>`;
-            pctHtml = `<span class="${cls}">${arrow} ${Math.abs(pct)}%</span>`;
+            const cls = chg>0?"up":chg<0?"down":"flat";
+            const ar  = chg>0?"▲":chg<0?"▼":"";
+            chgH = `<span class="${cls}">${ar} ${Math.abs(chg)}</span>`;
+            pctH = `<span class="${cls}">${ar} ${Math.abs(pct)}%</span>`;
         }
-
+        const cbCell = showCb
+            ? `<td><input type="checkbox" class="compare-cb" value="${s.symbol}" id="cb_${s.symbol}"></td>`
+            : `<td style="display:none"></td>`;
         return `<tr>
+            ${cbCell}
             <td><span class="symbol-badge">${s.symbol}</span></td>
             <td style="font-weight:700">${price}</td>
-            <td style="color:#64748b">${prev}</td>
-            <td>${chgHtml}</td>
-            <td>${pctHtml}</td>
+            <td class="flat">${prev}</td>
+            <td>${chgH}</td>
+            <td>${pctH}</td>
             <td>
-                <button class="btn btn-chart-soft me-1" onclick="loadStockChart('${s.symbol}')">圖表</button>
-                <button class="btn btn-danger-soft" onclick="deleteStock('${s.symbol}')">刪除</button>
+                <button class="btn btn-soft btn-blue me-1" onclick="loadStockChart('${s.symbol}')">圖表</button>
+                <button class="btn btn-soft btn-purple me-1" onclick="runAIFor('${s.symbol}')">AI分析</button>
+                <button class="btn btn-soft btn-red" onclick="deleteStock('${s.symbol}')">刪除</button>
             </td>
         </tr>`;
     }).join("");
 
-    // 預設載入第一支股票圖表
-    if (stocks.length > 0 && stocks[0].price) {
-        loadStockChart(stocks[0].symbol);
+    // 恢復上次看的股票
+    const last = localStorage.getItem(LS.lastStock);
+    const firstSym = stocksCache[0]?.symbol;
+    if (last && stocksCache.find(s=>s.symbol===last)) {
+        loadStockChart(last);
+    } else if (firstSym) {
+        loadStockChart(firstSym);
     }
 }
 
 async function addStock() {
-    const symbol = document.getElementById("stockSymbol").value.trim();
-    if (!symbol) return;
-    await fetch("/api/stock/add", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ symbol })
-    });
+    const sym = document.getElementById("stockSymbol").value.trim().toUpperCase();
+    if (!sym) return;
+    await fetch("/api/stock/add",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({symbol:sym})});
     document.getElementById("stockSymbol").value = "";
     loadStockList();
 }
 
 async function deleteStock(symbol) {
-    await fetch("/api/stock/delete", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ symbol })
-    });
+    await fetch("/api/stock/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({symbol})});
+    if (currentSymbol === symbol) currentSymbol = null;
     loadStockList();
 }
 
 async function loadStockChart(symbol) {
-    document.getElementById("stockChartTitle").textContent = `📈 ${symbol} 走勢圖（近 1 個月）`;
-    const res = await fetch(`/api/stock/history/${symbol}`);
+    currentSymbol = symbol;
+    localStorage.setItem(LS.lastStock, symbol);
+    const period = document.getElementById("periodSelect").value;
+    localStorage.setItem(LS.period, period);
+
+    document.getElementById("stockChartTitle").textContent = `📈 ${symbol} 走勢圖`;
+    document.getElementById("singleChartCard").style.display = "block";
+    document.getElementById("compareChartCard").style.display = "none";
+
+    const res  = await fetch(`/api/stock/history/${symbol}?period=${period}`);
     const data = await res.json();
+    if (data.error) { console.error(data.error); return; }
 
     if (stockChart) stockChart.destroy();
+    const prices  = data.map(d=>d.price);
+    const isUp    = prices[prices.length-1] >= prices[0];
+    const lc      = isUp ? "#f87171" : "#34d399";
+    const bgColor = isUp ? "rgba(248,113,113,0.06)" : "rgba(52,211,153,0.06)";
 
-    const prices = data.map(d => d.price);
-    const isUp = prices[prices.length - 1] >= prices[0];
-    const lineColor = isUp ? "#f87171" : "#34d399";
-
-    stockChart = new Chart(document.getElementById("stockChart"), {
-        type: "line",
-        data: {
-            labels: data.map(d => d.time),
-            datasets: [{
-                label: symbol,
-                data: prices,
-                borderColor: lineColor,
-                backgroundColor: isUp ? "rgba(248,113,113,0.07)" : "rgba(52,211,153,0.07)",
-                borderWidth: 2,
-                tension: 0.3,
-                fill: true,
-                pointRadius: 3,
-                pointBackgroundColor: lineColor
+    stockChart = new Chart(document.getElementById("stockChart"),{
+        type:"line",
+        data:{
+            labels: data.map(d=>d.time),
+            datasets:[{
+                label:symbol, data:prices,
+                borderColor:lc, backgroundColor:bgColor,
+                borderWidth:2, tension:0.3, fill:true,
+                pointRadius:2, pointBackgroundColor:lc
             }]
         },
-        options: chartOptions("")
+        options: makeChartOptions("")
     });
 }
 
-// ── Chart.js 共用設定 ──
-function chartOptions(unit) {
+function reloadStockChart() {
+    if (currentSymbol) loadStockChart(currentSymbol);
+}
+
+// ── 比較模式 ──
+function toggleCompareMode() {
+    compareMode = !compareMode;
+    const thCmp   = document.getElementById("thCompare");
+    const btnCmp  = document.getElementById("btnCompare");
+    thCmp.style.display  = compareMode ? "" : "none";
+    btnCmp.style.display = compareMode ? "" : "none";
+    loadStockList();
+}
+
+async function loadCompareChart() {
+    const checked = Array.from(document.querySelectorAll(".compare-cb:checked")).map(cb=>cb.value);
+    if (checked.length < 2) { alert("請至少勾選 2 支股票"); return; }
+
+    document.getElementById("compareChartCard").style.display = "block";
+    document.getElementById("singleChartCard").style.display  = "none";
+
+    const period   = document.getElementById("periodSelect").value;
+    const colors   = ["#63b3ed","#f87171","#34d399","#a78bfa","#fbbf24","#fb7185"];
+    const datasets = [];
+
+    for (let i=0; i<checked.length; i++) {
+        const sym = checked[i];
+        const res = await fetch(`/api/stock/history/${sym}?period=${period}`);
+        const data = await res.json();
+        if (!data.length) continue;
+
+        const base   = data[0].price;
+        const normed = data.map(d => parseFloat(((d.price - base)/base*100).toFixed(2)));
+        datasets.push({
+            label: sym,
+            data: normed,
+            borderColor: colors[i % colors.length],
+            backgroundColor: "transparent",
+            borderWidth: 2, tension: 0.3,
+            pointRadius: 2
+        });
+    }
+
+    const labels = (await (await fetch(`/api/stock/history/${checked[0]}?period=${period}`)).json()).map(d=>d.time);
+
+    if (compareChart) compareChart.destroy();
+    compareChart = new Chart(document.getElementById("compareChart"),{
+        type:"line",
+        data:{ labels, datasets },
+        options:{
+            responsive:true, maintainAspectRatio:false,
+            plugins:{
+                legend:{ labels:{ color:"#94a3b8" } },
+                tooltip:{
+                    backgroundColor:"rgba(15,23,42,0.92)",
+                    titleColor:"#93c5fd", bodyColor:"#e2e8f0",
+                    borderColor:"rgba(99,179,237,0.2)", borderWidth:1,
+                    callbacks:{ label: ctx=>`${ctx.dataset.label}: ${ctx.parsed.y>0?"+":""}${ctx.parsed.y}%` }
+                }
+            },
+            scales:{
+                x:{ ticks:{color:"#64748b",maxTicksLimit:8}, grid:{color:"rgba(99,179,237,0.05)"} },
+                y:{ ticks:{ color:"#64748b", callback:v=>(v>0?"+":"")+v+"%" }, grid:{color:"rgba(99,179,237,0.06)"} }
+            }
+        }
+    });
+}
+
+// ── AI 分析 ──
+async function runAI() {
+    if (!currentSymbol) { alert("請先選擇一支股票"); return; }
+    runAIFor(currentSymbol);
+}
+
+async function runAIFor(symbol) {
+    currentSymbol = symbol;
+    localStorage.setItem(LS.lastStock, symbol);
+
+    document.getElementById("aiLoading").style.display = "block";
+    document.getElementById("aiPanel").style.display   = "none";
+    document.getElementById("btnAI").textContent       = `分析 ${symbol}...`;
+
+    // 切到股票模式（若不在）
+    const stockSection = document.getElementById("section-stock");
+    if (!stockSection.classList.contains("active")) {
+        switchMode("stock", document.getElementById("tab-stock"));
+    }
+
+    // 滾到 AI 區塊
+    document.querySelector(".glass-card:last-of-type")?.scrollIntoView({behavior:"smooth",block:"start"});
+
+    try {
+        const res  = await fetch(`/api/stock/ai/${symbol}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        const s = data.stats;
+        document.getElementById("aiStats").innerHTML = [
+            { label:"目前股價", value: s.current },
+            { label:"3月最高",  value: s.high_3m, sub: `距高點 ${s.pct_from_high}%` },
+            { label:"3月最低",  value: s.low_3m,  sub: `距低點 +${s.pct_from_low}%` },
+            { label:"5日均線",  value: s.ma5  },
+            { label:"20日均線", value: s.ma20 },
+            { label:"60日均線", value: s.ma60 },
+            { label:"近1週",    value: (s.chg_1w!=null ? (s.chg_1w>0?"+":"")+s.chg_1w+"%" : "—") },
+            { label:"近1個月",  value: (s.chg_1m!=null ? (s.chg_1m>0?"+":"")+s.chg_1m+"%" : "—") }
+        ].map(p=>`
+            <div class="stat-pill">
+                <div class="pill-label">${p.label}</div>
+                <div class="pill-value">${p.value}${p.sub?`<span style="color:#64748b;font-size:0.75rem;margin-left:6px">${p.sub}</span>`:""}</div>
+            </div>`).join("");
+
+        document.getElementById("aiText").textContent  = data.ai;
+        document.getElementById("aiPanel").style.display = "block";
+
+    } catch(e) {
+        document.getElementById("aiText").textContent  = "❌ 分析失敗：" + e.message;
+        document.getElementById("aiPanel").style.display = "block";
+    } finally {
+        document.getElementById("aiLoading").style.display = "none";
+        document.getElementById("btnAI").textContent = "分析目前股票";
+    }
+}
+
+// ── 共用 Chart options ──
+function makeChartOptions(unit) {
     return {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { labels: { color: "#94a3b8" } },
-            tooltip: {
-                backgroundColor: "rgba(15,23,42,0.92)",
-                titleColor: "#93c5fd",
-                bodyColor: "#e2e8f0",
-                borderColor: "rgba(99,179,237,0.2)",
-                borderWidth: 1
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+            legend:{ labels:{ color:"#94a3b8" } },
+            tooltip:{
+                backgroundColor:"rgba(15,23,42,0.92)",
+                titleColor:"#93c5fd", bodyColor:"#e2e8f0",
+                borderColor:"rgba(99,179,237,0.2)", borderWidth:1
             }
         },
-        scales: {
-            x: {
-                ticks: { color: "#64748b", maxTicksLimit: 8 },
-                grid: { color: "rgba(99,179,237,0.05)" }
-            },
-            y: {
-                ticks: {
-                    color: "#64748b",
-                    callback: v => unit ? unit + " " + v : v
-                },
-                grid: { color: "rgba(99,179,237,0.06)" }
-            }
+        scales:{
+            x:{ ticks:{color:"#64748b",maxTicksLimit:8}, grid:{color:"rgba(99,179,237,0.05)"} },
+            y:{ ticks:{ color:"#64748b", callback:v=>unit?unit+" "+v:v }, grid:{color:"rgba(99,179,237,0.06)"} }
         }
     };
 }
 
-// 預設載入第一個商品圖表
-{% if products %}
-loadProductChart("{{ products[0].name }}");
-{% endif %}
+// ── 頁面載入：恢復狀態 ──
+(function restoreState() {
+    const savedMode   = localStorage.getItem(LS.mode);
+    const savedPeriod = localStorage.getItem(LS.period);
+
+    if (savedPeriod) {
+        document.getElementById("periodSelect").value = savedPeriod;
+    }
+
+    if (savedMode === "stock") {
+        document.getElementById("section-product").classList.remove("active");
+        document.getElementById("section-stock").classList.add("active");
+        document.getElementById("tab-product").classList.remove("active");
+        document.getElementById("tab-stock").classList.add("active");
+        loadStockList();
+    } else {
+        {% if products %}
+        loadProductChart("{{ products[0].name }}");
+        {% endif %}
+    }
+})();
 </script>
 
 </body>

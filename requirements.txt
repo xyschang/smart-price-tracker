@@ -4,3 +4,4 @@ beautifulsoup4
 gunicorn
 python-dotenv
 yfinance
+anthropic
