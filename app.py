@@ -1,3 +1,6 @@
+from dotenv import load_dotenv
+load_dotenv()
+
 from notifier import send_email
 from flask import Flask, render_template, request, jsonify
 from scraper import get_price
