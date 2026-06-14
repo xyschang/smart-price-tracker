@@ -97,6 +97,7 @@
 
         .btn-soft {
             border-radius:7px; font-size:0.8rem; padding:3px 11px; transition:all 0.18s;
+            white-space: nowrap;
         }
         .btn-blue  { background:rgba(99,179,237,0.11); border:1px solid rgba(99,179,237,0.22); color:#93c5fd; }
         .btn-blue:hover  { background:rgba(99,179,237,0.22); color:#bfdbfe; }
@@ -185,9 +186,15 @@
 
         footer { color:#2d3748; font-size:0.82rem; text-align:center; padding:28px 0 16px; }
 
+        /* 手機版操作欄按鈕不換行、縮小字 */
         @media(max-width:768px){
             .mode-tab { padding:8px 16px; font-size:0.82rem; }
             .stat-value { font-size:1.4rem; }
+            .dark-table thead th { font-size:0.7rem; padding:8px 6px; }
+            .dark-table tbody td { padding:10px 6px; font-size:0.8rem; }
+            .btn-soft { font-size:0.72rem; padding:2px 7px; }
+            /* 操作欄按鈕橫排不換行 */
+            td .d-flex, td .btn-group { flex-wrap: nowrap !important; }
         }
     </style>
 </head>
@@ -210,33 +217,33 @@
     <!-- Stats -->
     <div class="row mb-4 g-3">
         <div class="col-4">
-            <div class="stat-card">
-                <div class="stat-label">追蹤商品</div>
-                <div class="stat-value">{{ products|length }}</div>
+            <div class="stat-card h-100 d-flex flex-column justify-content-center">
+                <div class="stat-label" id="statLabel1">追蹤股票</div>
+                <div class="stat-value" id="statCount">—</div>
             </div>
         </div>
         <div class="col-4">
-            <div class="stat-card">
+            <div class="stat-card h-100 d-flex flex-column justify-content-center">
                 <div class="stat-label">歷史紀錄</div>
                 <div class="stat-value">{{ history|length }}</div>
             </div>
         </div>
         <div class="col-4">
-            <div class="stat-card">
+            <div class="stat-card h-100 d-flex flex-column justify-content-center">
                 <div class="stat-label">系統狀態</div>
-                <div class="stat-value" style="font-size:1.4rem">🟢 Online</div>
+                <div class="stat-value" style="font-size:1.1rem;line-height:1.5">🟢<br><span style="font-size:0.8rem;font-weight:600;color:#34d399">Online</span></div>
             </div>
         </div>
     </div>
 
     <!-- Mode Tabs -->
     <div class="mode-tabs">
-        <button class="mode-tab active" id="tab-product" onclick="switchMode('product',this)">💰 商品追蹤</button>
-        <button class="mode-tab" id="tab-stock"   onclick="switchMode('stock',this)">📈 股票模式</button>
+        <button class="mode-tab" id="tab-product" onclick="switchMode('product',this)">💰 商品追蹤</button>
+        <button class="mode-tab active" id="tab-stock" onclick="switchMode('stock',this)">📈 股票模式</button>
     </div>
 
     <!-- ======== 商品模式 ======== -->
-    <div id="section-product" class="mode-section active">
+    <div id="section-product" class="mode-section">
 
         <div class="glass-card">
             <h4>➕ 新增商品</h4>
@@ -309,7 +316,7 @@
     </div>
 
     <!-- ======== 股票模式 ======== -->
-    <div id="section-stock" class="mode-section">
+    <div id="section-stock" class="mode-section active">
 
         <!-- 新增 -->
         <div class="glass-card">
@@ -458,14 +465,24 @@ function drawBg() {
 }
 drawBg();
 
-// ── 模式切換（記憶） ──
+// ── 模式切換（記憶 + 統計更新） ──
 function switchMode(mode, btn) {
     document.querySelectorAll(".mode-section").forEach(s=>s.classList.remove("active"));
     document.querySelectorAll(".mode-tab").forEach(t=>t.classList.remove("active"));
     document.getElementById("section-"+mode).classList.add("active");
     btn.classList.add("active");
     localStorage.setItem(LS.mode, mode);
-    if (mode === "stock") loadStockList();
+
+    if (mode === "stock") {
+        document.getElementById("statLabel1").textContent = "追蹤股票";
+        loadStockList();
+    } else {
+        document.getElementById("statLabel1").textContent = "追蹤商品";
+        document.getElementById("statCount").textContent  = "{{ products|length }}";
+        {% if products %}
+        loadProductChart("{{ products[0].name }}");
+        {% endif %}
+    }
 }
 
 // ── 商品功能 ──
@@ -541,8 +558,10 @@ async function loadStockList() {
     const res    = await fetch("/api/stock/list");
     stocksCache  = await res.json();
     const tbody  = document.getElementById("stockTableBody");
-    const thCmp  = document.getElementById("thCompare");
     const showCb = compareMode;
+
+    // 更新統計卡片
+    document.getElementById("statCount").textContent = stocksCache.length;
 
     if (!stocksCache.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="text-center flat" style="padding:22px">尚未追蹤任何股票，請輸入股票代號新增</td></tr>`;
@@ -572,9 +591,11 @@ async function loadStockList() {
             <td>${chgH}</td>
             <td>${pctH}</td>
             <td>
-                <button class="btn btn-soft btn-blue me-1" onclick="loadStockChart('${s.symbol}')">圖表</button>
-                <button class="btn btn-soft btn-purple me-1" onclick="runAIFor('${s.symbol}')">AI分析</button>
+                <div class="d-flex gap-1 flex-nowrap">
+                <button class="btn btn-soft btn-blue" onclick="loadStockChart('${s.symbol}')">圖表</button>
+                <button class="btn btn-soft btn-purple" onclick="runAIFor('${s.symbol}')">AI</button>
                 <button class="btn btn-soft btn-red" onclick="deleteStock('${s.symbol}')">刪除</button>
+                </div>
             </td>
         </tr>`;
     }).join("");
@@ -783,26 +804,14 @@ function makeChartOptions(unit) {
     };
 }
 
-// ── 頁面載入：恢復狀態 ──
+// ── 頁面載入：預設股票模式，恢復時間區間 ──
 (function restoreState() {
-    const savedMode   = localStorage.getItem(LS.mode);
     const savedPeriod = localStorage.getItem(LS.period);
-
     if (savedPeriod) {
         document.getElementById("periodSelect").value = savedPeriod;
     }
-
-    if (savedMode === "stock") {
-        document.getElementById("section-product").classList.remove("active");
-        document.getElementById("section-stock").classList.add("active");
-        document.getElementById("tab-product").classList.remove("active");
-        document.getElementById("tab-stock").classList.add("active");
-        loadStockList();
-    } else {
-        {% if products %}
-        loadProductChart("{{ products[0].name }}");
-        {% endif %}
-    }
+    // 預設永遠進股票模式
+    loadStockList();
 })();
 </script>
 
