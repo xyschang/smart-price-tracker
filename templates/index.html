@@ -785,6 +785,37 @@ async function runAIFor(symbol) {
     }
 }
 
+// ── 浮水印 Plugin ──
+const watermarkImg = new Image();
+watermarkImg.src = "/static/smart_去背.png";
+
+const watermarkPlugin = {
+    id: "watermark",
+    beforeDraw(chart) {
+        if (!watermarkImg.complete || !watermarkImg.naturalWidth) return;
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const { left, top, right, bottom } = chartArea;
+        const cw = right - left;
+        const ch = bottom - top;
+
+        // 等比縮放，最大佔圖表寬度 55%
+        const maxW = cw * 0.55;
+        const scale = maxW / watermarkImg.naturalWidth;
+        const dw = watermarkImg.naturalWidth * scale;
+        const dh = watermarkImg.naturalHeight * scale;
+        const dx = left + (cw - dw) / 2;
+        const dy = top  + (ch - dh) / 2;
+
+        ctx.save();
+        ctx.globalAlpha = 0.1;          // 透明度 10%
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(watermarkImg, dx, dy, dw, dh);
+        ctx.restore();
+    }
+};
+Chart.register(watermarkPlugin);
+
 // ── 共用 Chart options ──
 function makeChartOptions(unit) {
     return {
