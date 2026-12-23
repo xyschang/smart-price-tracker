@@ -7,6 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
+            margin: 0;
             font-family: Arial, sans-serif;
             min-height: 100vh;
             background: #0a0e1a;
@@ -179,6 +180,40 @@
             color:#a78bfa; font-size:0.92rem;
         }
 
+        /* Bootstrap 表格儲存格預設白底，覆蓋成透明跟隨列底色 */
+        .dark-table > :not(caption) > * > * { background:transparent; color:inherit; box-shadow:none; }
+        .table-responsive { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        .dark-table { min-width:560px; }
+
+        /* Hero 價值主張 + Demo 橫幅 */
+        .hero { text-align:center; margin:6px 0 22px; }
+        .hero h2 { font-size:1.35rem; font-weight:800; color:#e2e8f0; margin-bottom:6px; }
+        .hero p { color:#94a3b8; font-size:0.92rem; margin:0; }
+        .demo-banner {
+            background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.35);
+            color:#fbbf24; border-radius:10px; padding:10px 16px;
+            font-size:0.88rem; text-align:center; margin-bottom:20px;
+        }
+        .real-banner {
+            background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.35);
+            color:#34d399; border-radius:10px; padding:10px 16px;
+            font-size:0.88rem; text-align:center; margin-bottom:20px;
+        }
+        .settings-note { color:#94a3b8; font-size:0.85rem; line-height:1.7; }
+        .settings-note b { color:#fbbf24; }
+        .key-row { display:flex; gap:6px; }
+        /* 設定面板自有版面：Bootstrap CDN 載入失敗時也不破版 */
+        .container { max-width:1140px; margin:0 auto; padding-left:12px; padding-right:12px; box-sizing:border-box; }
+        .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; }
+        .settings-grid .form-control { width:100%; box-sizing:border-box; padding:8px 10px; }
+        .settings-grid label { display:block; margin-bottom:4px; }
+        .key-row .form-control { flex:1; min-width:0; }
+        .empty-state { text-align:center; color:#64748b; padding:26px 12px; font-size:0.9rem; }
+        .chart-msg { display:none; text-align:center; color:#64748b; padding:36px 12px; font-size:0.9rem; }
+        .form-msg { display:none; margin-top:10px; font-size:0.86rem; }
+        .form-msg.error { display:block; color:#f87171; }
+        .form-msg.ok { display:block; color:#34d399; }
+
         /* Scrollbar */
         ::-webkit-scrollbar { width:5px; }
         ::-webkit-scrollbar-track { background:#0a0e1a; }
@@ -188,7 +223,15 @@
 
         /* 手機版操作欄按鈕不換行、縮小字 */
         @media(max-width:768px){
-            .mode-tab { padding:8px 16px; font-size:0.82rem; }
+            .site-header .container { flex-wrap:wrap; gap:2px 12px; }
+            .site-header h1 { font-size:1.15rem; }
+            .hero h2 { font-size:1.08rem; }
+            .hero p { font-size:0.84rem; }
+            .mode-tabs { width:100%; }
+            .mode-tab { flex:1; padding:8px 16px; font-size:0.82rem; }
+            .glass-card { padding:16px 14px; }
+            .chart-wrapper { height:230px; }
+            .chart-wrapper-lg { height:260px; }
             .stat-value { font-size:1.4rem; }
             .dark-table thead th { font-size:0.7rem; padding:8px 6px; }
             .dark-table tbody td { padding:10px 6px; font-size:0.8rem; }
@@ -213,6 +256,55 @@
 </div>
 
 <div class="container py-4">
+
+    <!-- 價值主張 -->
+    <div class="hero">
+        <h2>不用每天刷頁面比價，價格達標自動通知你</h2>
+        <p>追蹤商品與股票價格、看歷史走勢圖，降到目標價就寄 Email 提醒。</p>
+    </div>
+    <div id="modeBanner" class="{% if demo %}demo-banner{% else %}real-banner{% endif %}">
+        {% if demo %}🧪 <b>Demo 模式（範例資料）</b>：尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換為真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。
+        {% else %}✅ <b>真實模式</b>：即時抓價中。金鑰只存在你自己的瀏覽器、伺服器不儲存；共用電腦用完請按清除。{% endif %}
+    </div>
+
+    <!-- 使用者自備金鑰設定 -->
+    <div class="glass-card" id="settingsCard">
+        <h4>🔐 設定你自己的金鑰（啟用真實抓價）</h4>
+        <p class="settings-note">
+            🔒 <b>金鑰只存在你自己的瀏覽器</b>（localStorage），<b>伺服器不儲存</b>、不寫入資料庫；每次請求透過連線傳給伺服器當次使用，用完即丟。<br>
+            🧹 <b>清除瀏覽器資料，金鑰就消失</b>，需要時重新填寫即可。<b>共用電腦請勿儲存</b>，用完務必按「清除金鑰」。<br>
+            只填 Anthropic 也能真實股價＋AI 分析；Gmail 只負責價格達標寄信。都沒填就是 Demo 範例模式。
+        </p>
+        <div class="settings-grid">
+            <div>
+                <label class="form-label" style="font-size:0.82rem;color:#94a3b8">Gmail 信箱</label>
+                <input id="setGmailUser" type="email" class="form-control" placeholder="you@gmail.com" autocomplete="off">
+            </div>
+            <div>
+                <label class="form-label" style="font-size:0.82rem;color:#94a3b8">Gmail 應用程式密碼（不是登入密碼）</label>
+                <div class="key-row">
+                    <input id="setGmailPass" type="password" class="form-control" placeholder="16 碼應用程式密碼" autocomplete="new-password">
+                    <button type="button" class="btn btn-soft btn-blue" onclick="toggleKeyVisibility('setGmailPass',this)">顯示</button>
+                </div>
+            </div>
+            <div>
+                <label class="form-label" style="font-size:0.82rem;color:#94a3b8">Anthropic API Key</label>
+                <div class="key-row">
+                    <input id="setAnthropic" type="password" class="form-control" placeholder="sk-ant-..." autocomplete="new-password">
+                    <button type="button" class="btn btn-soft btn-blue" onclick="toggleKeyVisibility('setAnthropic',this)">顯示</button>
+                </div>
+            </div>
+        </div>
+        <small style="color:#64748b;display:block;margin-top:8px">
+            Gmail 應用程式密碼：Google 帳戶 → 安全性 → 開啟兩步驟驗證 → 應用程式密碼。Anthropic 金鑰：console.anthropic.com → API Keys。
+        </small>
+        <div class="d-flex gap-2 flex-wrap mt-3">
+            <button class="btn btn-add" id="btnSaveKeys" onclick="saveKeys()">💾 儲存到我的瀏覽器</button>
+            <button class="btn btn-soft btn-purple" id="btnTestKeys" onclick="testKeys()" style="padding:8px 16px;font-size:0.88rem">🧪 測試連線</button>
+            <button class="btn btn-soft btn-red" id="btnClearKeys" onclick="clearKeys()" style="padding:8px 16px;font-size:0.88rem">🧹 清除金鑰</button>
+        </div>
+        <div class="form-msg" id="settingsMsg"></div>
+    </div>
 
     <!-- Stats -->
     <div class="row mb-4 g-3">
@@ -251,8 +343,9 @@
                 <div class="col-md-3"><input id="name"   class="form-control" placeholder="商品名稱"></div>
                 <div class="col-md-5"><input id="url"    class="form-control" placeholder="商品網址"></div>
                 <div class="col-md-2"><input id="target" class="form-control" placeholder="目標價格"></div>
-                <div class="col-md-2"><button class="btn btn-add w-100" onclick="addProduct()">新增</button></div>
+                <div class="col-md-2"><button class="btn btn-add w-100" id="btnAddProduct" onclick="addProduct()">新增</button></div>
             </div>
+            <div class="form-msg" id="productFormMsg"></div>
         </div>
 
         <div class="glass-card">
@@ -268,10 +361,13 @@
                         <th>狀態</th>
                         <th>操作</th>
                     </tr></thead>
-                    <tbody>
+                    <tbody id="productTableBody">
+                    {% if not products %}
+                    <tr><td colspan="6" class="empty-state">尚未追蹤任何商品，請在上方輸入商品名稱與網址新增。</td></tr>
+                    {% endif %}
                     {% for p in products %}
                     <tr>
-                        <td>{{ p.name }}</td>
+                        <td>{{ p.name }}{% if p.demo %} <span class="badge" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3)">範例</span>{% endif %}</td>
                         <td>{% if p.price %}NT$ {{ p.price }}{% else %}<span class="flat">無法取得</span>{% endif %}</td>
                         <td>{% if p.target %}NT$ {{ p.target }}{% else %}<span class="flat">未設定</span>{% endif %}</td>
                         <td>
@@ -304,13 +400,17 @@
         <div class="glass-card">
             <h4 id="productChartTitle">📈 價格走勢圖</h4>
             <div class="chart-wrapper"><canvas id="priceChart"></canvas></div>
+            <div class="chart-msg" id="productChartMsg"></div>
         </div>
 
         <div class="glass-card">
             <h4>📋 歷史紀錄</h4>
+            <div id="historyList">
+            {% if not history %}<div class="empty-state">尚無歷史紀錄，排程檢查或新增商品後會開始累積。</div>{% endif %}
             {% for h in history %}
             <div class="history-item">{{ h[0] }} — NT$ {{ h[1] }} — {{ h[2] }}</div>
             {% endfor %}
+            </div>
         </div>
 
     </div>
@@ -330,7 +430,8 @@
                     <button class="btn btn-add w-100" onclick="addStock()">新增</button>
                 </div>
             </div>
-            <small style="color:#334155;margin-top:6px;display:block">台股加 .TW，例：2330.TW（台積電）、0050.TW（元大50）</small>
+            <small style="color:#475569;margin-top:6px;display:block">台股加 .TW，例：2330.TW（台積電）、0050.TW（元大50）</small>
+            <div class="form-msg" id="stockFormMsg"></div>
         </div>
 
         <!-- 即時股價表格 -->
@@ -374,6 +475,7 @@
                 </div>
             </div>
             <div class="chart-wrapper-lg"><canvas id="stockChart"></canvas></div>
+            <div class="chart-msg" id="stockChartMsg"></div>
         </div>
 
         <!-- 整合比較圖 -->
@@ -409,13 +511,175 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+// ── 共用：提示訊息 / Chart 降級 ──
+const hasChart = typeof Chart !== "undefined";
+function showFormMsg(id, text, ok) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = "form-msg " + (ok ? "ok" : "error");
+}
+function showChartMsg(id, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text || "";
+    el.style.display = text ? "block" : "none";
+}
+
 // ── localStorage keys ──
 const LS = {
     mode:       "spt_mode",
     lastStock:  "spt_last_stock",
     period:     "spt_period",
-    compare:    "spt_compare_mode"
+    compare:    "spt_compare_mode",
+    gmailUser:  "spt_gmail_user",
+    gmailPass:  "spt_gmail_app_password",
+    anthropic:  "spt_anthropic_api_key"
 };
+
+// ── 使用者自備金鑰：只存自己瀏覽器 localStorage，header 當次傳給後端 ──
+function storedKeys() {
+    return {
+        gmailUser: localStorage.getItem(LS.gmailUser) || "",
+        gmailPass: localStorage.getItem(LS.gmailPass) || "",
+        anthropic: localStorage.getItem(LS.anthropic) || ""
+    };
+}
+function hasStoredKeys() {
+    const k = storedKeys();
+    return Boolean((k.gmailUser && k.gmailPass) || k.anthropic);
+}
+async function apiFetch(url, opts = {}, overrideKeys = null) {
+    const k = overrideKeys || storedKeys();
+    const headers = Object.assign({}, opts.headers || {});
+    if (k.gmailUser) headers["X-Gmail-User"] = k.gmailUser;
+    if (k.gmailPass) headers["X-Gmail-App-Password"] = k.gmailPass;
+    if (k.anthropic) headers["X-Anthropic-Api-Key"] = k.anthropic;
+    return fetch(url, Object.assign({}, opts, {headers}));
+}
+function escapeHtml(text) {
+    return String(text ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function updateModeBanner(demo) {
+    const banner = document.getElementById("modeBanner");
+    if (demo) {
+        banner.className = "demo-banner";
+        banner.innerHTML = "🧪 <b>Demo 模式（範例資料）</b>：尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換為真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。";
+    } else {
+        banner.className = "real-banner";
+        banner.innerHTML = "✅ <b>真實模式</b>：使用你瀏覽器裡的金鑰即時抓價。金鑰只存在你自己的瀏覽器、伺服器不儲存；清除瀏覽器資料即消失，共用電腦用完請按清除。";
+    }
+}
+function renderProducts(rows) {
+    const tbody = document.getElementById("productTableBody");
+    if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">尚未追蹤任何商品，請在上方輸入商品名稱與網址新增。</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = rows.map(p => {
+        const name = escapeHtml(p.name);
+        const price = p.price != null ? `NT$ ${p.price}` : `<span class="flat">無法取得</span>`;
+        const target = p.target ? `NT$ ${escapeHtml(p.target)}` : `<span class="flat">未設定</span>`;
+        let change = `<span class="flat">—</span>`;
+        if (p.change != null && p.change > 0) change = `<span class="up">▲ ${p.change}</span>`;
+        else if (p.change != null && p.change < 0) change = `<span class="down">▼ ${Math.abs(p.change)}</span>`;
+        let status;
+        if (p.price != null && p.target && p.price <= parseInt(p.target))
+            status = `<span class="badge" style="background:rgba(52,211,153,0.18);color:#34d399;border:1px solid rgba(52,211,153,0.28)">✅ 已達標</span>`;
+        else if (p.price == null)
+            status = `<span class="badge" style="background:rgba(100,116,139,0.18);color:#64748b">無法取得</span>`;
+        else
+            status = `<span class="badge" style="background:rgba(239,68,68,0.13);color:#f87171;border:1px solid rgba(239,68,68,0.23)">❌ 未達標</span>`;
+        const demoBadge = p.demo ? ` <span class="badge" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3)">範例</span>` : "";
+        return `<tr><td>${name}${demoBadge}</td><td>${price}</td><td>${target}</td><td>${change}</td><td>${status}</td>
+            <td><button class="btn btn-soft btn-blue me-1" onclick="loadProductChart('${name.replace(/'/g, "\\'")}')">圖表</button>
+            <button class="btn btn-soft btn-red" onclick="delProduct('${name.replace(/'/g, "\\'")}')">刪除</button></td></tr>`;
+    }).join("");
+}
+function renderHistory(rows) {
+    const box = document.getElementById("historyList");
+    box.innerHTML = rows.length
+        ? rows.map(h => `<div class="history-item">${escapeHtml(h.name)} — NT$ ${h.price} — ${escapeHtml(h.time)}</div>`).join("")
+        : `<div class="empty-state">尚無歷史紀錄，排程檢查或新增商品後會開始累積。</div>`;
+}
+async function refreshProducts() {
+    try {
+        const res = await apiFetch("/api/products");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "讀取商品失敗");
+        updateModeBanner(data.demo);
+        renderProducts(data.products);
+        renderHistory(data.history);
+        if (document.getElementById("section-product").classList.contains("active"))
+            document.getElementById("statCount").textContent = data.products.length;
+        return data;
+    } catch(e) {
+        showFormMsg("settingsMsg", "❌ 商品資料更新失敗：" + e.message, false);
+    }
+}
+function toggleKeyVisibility(id, btn) {
+    const input = document.getElementById(id);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "隱藏" : "顯示";
+}
+function fieldKeys() {
+    return {
+        gmailUser: document.getElementById("setGmailUser").value.trim(),
+        gmailPass: document.getElementById("setGmailPass").value.replace(/\s/g, ""),
+        anthropic: document.getElementById("setAnthropic").value.trim()
+    };
+}
+async function saveKeys() {
+    const k = fieldKeys();
+    if ((k.gmailUser && !k.gmailPass) || (!k.gmailUser && k.gmailPass)) {
+        showFormMsg("settingsMsg", "Gmail 信箱與應用程式密碼要一起填（或都留空，只用 Anthropic）", false);
+        return;
+    }
+    if (!k.gmailUser && !k.anthropic) {
+        showFormMsg("settingsMsg", "請至少填一組金鑰（Gmail 或 Anthropic），或維持 Demo 模式", false);
+        return;
+    }
+    localStorage.setItem(LS.gmailUser, k.gmailUser);
+    localStorage.setItem(LS.gmailPass, k.gmailPass);
+    localStorage.setItem(LS.anthropic, k.anthropic);
+    showFormMsg("settingsMsg", "✅ 已儲存到你自己的瀏覽器（伺服器不儲存），切換為真實模式抓價中...", true);
+    await refreshProducts();
+    loadStockList();
+}
+async function testKeys() {
+    const k = fieldKeys();
+    if (!(k.gmailUser && k.gmailPass) && !k.anthropic) {
+        showFormMsg("settingsMsg", "請先填寫 Gmail 或 Anthropic 金鑰再測試", false);
+        return;
+    }
+    const btn = document.getElementById("btnTestKeys");
+    btn.disabled = true; btn.textContent = "測試中...";
+    try {
+        const res = await apiFetch("/api/settings/verify", {method: "POST"}, k);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "測試失敗");
+        const parts = [];
+        if (data.gmail) parts.push((data.gmail.ok ? "✅ " : "❌ ") + data.gmail.message);
+        if (data.anthropic) parts.push((data.anthropic.ok ? "✅ " : "❌ ") + data.anthropic.message);
+        const allOk = [data.gmail, data.anthropic].filter(Boolean).every(x => x.ok);
+        showFormMsg("settingsMsg", parts.join("；"), allOk);
+    } catch(e) {
+        showFormMsg("settingsMsg", "❌ " + e.message, false);
+    } finally {
+        btn.disabled = false; btn.textContent = "🧪 測試連線";
+    }
+}
+async function clearKeys() {
+    localStorage.removeItem(LS.gmailUser);
+    localStorage.removeItem(LS.gmailPass);
+    localStorage.removeItem(LS.anthropic);
+    document.getElementById("setGmailUser").value = "";
+    document.getElementById("setGmailPass").value = "";
+    document.getElementById("setAnthropic").value = "";
+    showFormMsg("settingsMsg", "🧹 金鑰已從你的瀏覽器清除，回到 Demo 範例模式", true);
+    await refreshProducts();
+    loadStockList();
+}
 
 // ── 背景動畫 ──
 const bgCanvas = document.getElementById("bgCanvas");
@@ -488,26 +752,47 @@ function switchMode(mode, btn) {
 // ── 商品功能 ──
 let productChart = null;
 
-function addProduct() {
-    fetch("/add",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({
-            name:  document.getElementById("name").value,
-            url:   document.getElementById("url").value,
-            target:document.getElementById("target").value
-        })
-    }).then(()=>location.reload());
+async function addProduct() {
+    const name = document.getElementById("name").value.trim();
+    const url  = document.getElementById("url").value.trim();
+    if (!name || !url) { showFormMsg("productFormMsg", "請填寫商品名稱與商品網址", false); return; }
+    const btn = document.getElementById("btnAddProduct");
+    btn.disabled = true; btn.textContent = "新增中...";
+    try {
+        const res = await apiFetch("/add",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({name, url, target:document.getElementById("target").value})});
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok) throw new Error(data.message || "新增失敗，請稍後再試");
+        document.getElementById("name").value = "";
+        document.getElementById("url").value = "";
+        document.getElementById("target").value = "";
+        showFormMsg("productFormMsg", "已新增商品", true);
+        await refreshProducts();
+    } catch(e) {
+        showFormMsg("productFormMsg", "❌ " + e.message, false);
+    } finally {
+        btn.disabled = false; btn.textContent = "新增";
+    }
 }
 
 function delProduct(name) {
-    fetch("/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+    apiFetch("/delete",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({name})
-    }).then(()=>location.reload());
+    }).then(()=>refreshProducts());
 }
 
 async function loadProductChart(name) {
-    const res  = await fetch(`/api/history/${encodeURIComponent(name)}`);
-    const data = await res.json();
     document.getElementById("productChartTitle").textContent = `📈 ${name} 價格走勢`;
+    showChartMsg("productChartMsg", "載入走勢資料中...");
+    let data;
+    try {
+        const res = await apiFetch(`/api/history/${encodeURIComponent(name)}`);
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "讀取歷史資料失敗");
+    } catch(e) { showChartMsg("productChartMsg", "❌ " + e.message); return; }
+    if (!data.length) { showChartMsg("productChartMsg", "尚無歷史資料，累積幾次檢查後就會出現走勢圖。"); return; }
+    if (!hasChart) { showChartMsg("productChartMsg", "圖表元件載入失敗（網路問題），價格資料仍可在上方表格查看。"); return; }
+    showChartMsg("productChartMsg", "");
     if (productChart) productChart.destroy();
     productChart = new Chart(document.getElementById("priceChart"),{
         type:"line",
@@ -555,9 +840,16 @@ let currentSymbol = null;
 let stocksCache   = [];
 
 async function loadStockList() {
-    const res    = await fetch("/api/stock/list");
-    stocksCache  = await res.json();
     const tbody  = document.getElementById("stockTableBody");
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center flat" style="padding:20px">載入股價中...</td></tr>`;
+    try {
+        const res = await apiFetch("/api/stock/list");
+        stocksCache = await res.json();
+        if (!res.ok || !Array.isArray(stocksCache)) throw new Error(stocksCache.error || "讀取股價失敗");
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center" style="padding:22px;color:#f87171">❌ 股價載入失敗：${e.message} <button class="btn btn-soft btn-blue ms-2" onclick="loadStockList()">重試</button></td></tr>`;
+        return;
+    }
     const showCb = compareMode;
 
     // 更新統計卡片
@@ -612,15 +904,20 @@ async function loadStockList() {
 
 async function addStock() {
     const sym = document.getElementById("stockSymbol").value.trim().toUpperCase();
-    if (!sym) return;
-    await fetch("/api/stock/add",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({symbol:sym})});
-    document.getElementById("stockSymbol").value = "";
-    loadStockList();
+    if (!sym) { showFormMsg("stockFormMsg", "請先輸入股票代號", false); return; }
+    try {
+        const res = await apiFetch("/api/stock/add",{method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({symbol:sym})});
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok) throw new Error(data.message || "新增失敗，請稍後再試");
+        showFormMsg("stockFormMsg", data.status === "exists" ? `${sym} 已在追蹤清單中` : `已新增 ${sym}`, true);
+        document.getElementById("stockSymbol").value = "";
+        loadStockList();
+    } catch(e) { showFormMsg("stockFormMsg", "❌ " + e.message, false); }
 }
 
 async function deleteStock(symbol) {
-    await fetch("/api/stock/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+    await apiFetch("/api/stock/delete",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({symbol})});
     if (currentSymbol === symbol) currentSymbol = null;
     loadStockList();
@@ -636,9 +933,16 @@ async function loadStockChart(symbol) {
     document.getElementById("singleChartCard").style.display = "block";
     document.getElementById("compareChartCard").style.display = "none";
 
-    const res  = await fetch(`/api/stock/history/${symbol}?period=${period}`);
-    const data = await res.json();
-    if (data.error) { console.error(data.error); return; }
+    showChartMsg("stockChartMsg", "載入走勢資料中...");
+    let data;
+    try {
+        const res = await apiFetch(`/api/stock/history/${symbol}?period=${period}`);
+        data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "讀取走勢失敗");
+    } catch(e) { showChartMsg("stockChartMsg", "❌ " + e.message); return; }
+    if (!data.length) { showChartMsg("stockChartMsg", "查無此股票的歷史資料，請確認代號是否正確（台股需加 .TW）。"); return; }
+    if (!hasChart) { showChartMsg("stockChartMsg", "圖表元件載入失敗（網路問題），股價仍可在上方表格查看。"); return; }
+    showChartMsg("stockChartMsg", "");
 
     if (stockChart) stockChart.destroy();
     const prices  = data.map(d=>d.price);
@@ -688,7 +992,7 @@ async function loadCompareChart() {
 
     for (let i=0; i<checked.length; i++) {
         const sym = checked[i];
-        const res = await fetch(`/api/stock/history/${sym}?period=${period}`);
+        const res = await apiFetch(`/api/stock/history/${sym}?period=${period}`);
         const data = await res.json();
         if (!data.length) continue;
 
@@ -704,7 +1008,7 @@ async function loadCompareChart() {
         });
     }
 
-    const labels = (await (await fetch(`/api/stock/history/${checked[0]}?period=${period}`)).json()).map(d=>d.time);
+    const labels = (await (await apiFetch(`/api/stock/history/${checked[0]}?period=${period}`)).json()).map(d=>d.time);
 
     if (compareChart) compareChart.destroy();
     compareChart = new Chart(document.getElementById("compareChart"),{
@@ -753,7 +1057,7 @@ async function runAIFor(symbol) {
     document.querySelector(".glass-card:last-of-type")?.scrollIntoView({behavior:"smooth",block:"start"});
 
     try {
-        const res  = await fetch(`/api/stock/ai/${symbol}`);
+        const res  = await apiFetch(`/api/stock/ai/${symbol}`);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
 
@@ -787,7 +1091,7 @@ async function runAIFor(symbol) {
 
 // ── 浮水印 Plugin ──
 const watermarkImg = new Image();
-watermarkImg.src = "/static/smart_去背.png";
+watermarkImg.src = "{{ url_for('static', filename='smart 去背.png') }}";
 
 const watermarkPlugin = {
     id: "watermark",
@@ -814,7 +1118,7 @@ const watermarkPlugin = {
         ctx.restore();
     }
 };
-Chart.register(watermarkPlugin);
+if (hasChart) Chart.register(watermarkPlugin);
 
 // ── 共用 Chart options ──
 function makeChartOptions(unit) {
@@ -841,7 +1145,14 @@ function makeChartOptions(unit) {
     if (savedPeriod) {
         document.getElementById("periodSelect").value = savedPeriod;
     }
-    // 預設永遠進股票模式
+    // 回填已存金鑰（只從自己瀏覽器讀，不顯示給伺服器以外的任何人）
+    const k = storedKeys();
+    document.getElementById("setGmailUser").value = k.gmailUser;
+    document.getElementById("setGmailPass").value = k.gmailPass;
+    document.getElementById("setAnthropic").value = k.anthropic;
+    updateModeBanner(!hasStoredKeys());
+    // 預設永遠進股票模式；商品資料帶金鑰刷新，決定 Demo/真實
+    refreshProducts();
     loadStockList();
 })();
 </script>

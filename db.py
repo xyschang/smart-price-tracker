@@ -50,6 +50,26 @@ def save(name, price):
     conn.close()
 
 
+def save_with_time(name, price, time_str):
+    """寫入指定時間的價格紀錄（demo 種子資料用）。"""
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "INSERT INTO prices(name,price,time) VALUES(?,?,?)",
+        (name, price, time_str)
+    )
+    conn.commit()
+    conn.close()
+
+
+def has_history(name):
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        "SELECT 1 FROM prices WHERE name = ? LIMIT 1", (name,)
+    ).fetchone()
+    conn.close()
+    return row is not None
+
+
 def get_all():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.execute("""
