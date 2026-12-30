@@ -10,10 +10,6 @@ from db import (
     save_stock, get_stock_history,
     save_with_time, has_history
 )
-from demo_data import (
-    demo_product_rows, seed_demo_history,
-    demo_stock_list, demo_stock_series
-)
 import json, os, anthropic
 
 app = Flask(__name__)
@@ -55,20 +51,9 @@ def sanitize_error(text, keys=None):
             text = text.replace(secret, "***")
     return text
 
-# ── Demo 模式 ──
-# DEMO_MODE=1 強制範例資料；=0 強制真實資料；未設定（auto）時，
-# 本次請求沒有任何金鑰（header 或環境變數）就用範例資料展示完整動線，
-# 使用者在設定面板填了自己的金鑰後自動切真實抓價。
+# 頁面只顯示實際抓到的資料；抓不到就顯示無法取得，不用範例資料充數。
 def is_demo(keys=None):
-    mode = os.environ.get("DEMO_MODE", "auto").strip().lower()
-    if mode in ("1", "true", "yes"):
-        return True
-    if mode in ("0", "false", "no"):
-        return False
-    return not has_any_key(keys)
-
-if is_demo():
-    seed_demo_history(save_with_time, has_history)
+    return False
 
 # ── 工具 ──
 def load_products():
@@ -88,9 +73,7 @@ def save_stocks(data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 def product_rows(keys=None):
-    """商品列資料：Demo 回範例、真實模式即時抓價（達標用使用者金鑰寄信）。"""
-    if is_demo(keys):
-        return demo_product_rows()
+    """商品列資料：即時抓價，抓不到回 None（達標用使用者金鑰寄信）。"""
     gmail_user, gmail_pass, _ = effective_keys(keys)
     products = load_products()
     results  = []
@@ -111,11 +94,8 @@ def product_rows(keys=None):
     return results
 
 def visible_history(keys=None):
-    """真實模式不混範例歷史；Demo 模式照常顯示。"""
-    rows = get_all()
-    if is_demo(keys):
-        return rows
-    return [h for h in rows if not str(h[0]).startswith("範例・")]
+    """只顯示實際抓價寫入的歷史，舊範例種子一律不顯示。"""
+    return [h for h in get_all() if not str(h[0]).startswith("範例・")]
 
 # ── 首頁 ──
 # 首頁先以伺服器端狀態渲染；瀏覽器若存有使用者金鑰，
@@ -291,7 +271,7 @@ def stock_popular():
 
 @app.route("/api/stock/list")
 def stock_list():
-    # 股票永遠抓實際數據，不因商品 Demo 模式改用模擬走勢
+    # 股票永遠抓實際數據
     try:
         import yfinance as yf
     except ImportError:
@@ -364,18 +344,6 @@ def compute_stats(symbol, closes):
         "chg_1m": round((current - closes[-20]) / closes[-20] * 100, 2) if len(closes) >= 20 else None,
     }
 
-def demo_ai_text(stats):
-    """無金鑰時的降級分析：用均線位置做規則式摘要，並明確標示為範例。"""
-    trend = "短線站上 20 日均線，趨勢偏多" if stats["current"] >= stats["ma20"] \
-        else "短線跌破 20 日均線，趨勢偏弱"
-    return (f"（範例分析：未設定 ANTHROPIC_API_KEY，以下為規則式摘要，"
-            f"設定金鑰後會改由 Claude 產生完整分析。）\n"
-            f"{stats['symbol']} 目前 {stats['current']}，距近 3 個月高點 "
-            f"{stats['pct_from_high']}%，距低點 +{stats['pct_from_low']}%；{trend}。"
-            f"5 日均線 {stats['ma5']}、20 日均線 {stats['ma20']}、"
-            f"60 日均線 {stats['ma60']}，近 1 個月漲跌 {stats['chg_1m']}%。"
-            f"建議先觀察均線方向與量能變化，再決定進出場時機。")
-
 @app.route("/api/stock/ai/<symbol>")
 def stock_ai(symbol):
     keys = request_keys()
@@ -391,8 +359,7 @@ def stock_ai(symbol):
 
         anthropic_key = effective_keys(keys)[2]
         if not anthropic_key:
-            # 有真實股價但沒 Anthropic 金鑰：回傳數據摘要 + 規則式降級分析
-            return jsonify({"stats": stats, "ai": demo_ai_text(stats), "demo": True})
+            return jsonify({"stats": stats, "error": "尚未設定 Anthropic 金鑰，無法產生 AI 分析（上方統計為實際股價計算）"}), 400
 
         current, high_3m, low_3m = stats["current"], stats["high_3m"], stats["low_3m"]
         ma5, ma20, ma60 = stats["ma5"], stats["ma20"], stats["ma60"]

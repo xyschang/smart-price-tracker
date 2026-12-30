@@ -277,21 +277,18 @@
 
     <!-- 價值主張 -->
     <div class="hero">
-        <h2>不用每天刷頁面比價，價格達標自動通知你</h2>
-        <p>追蹤商品與股票價格、看歷史走勢圖，降到目標價就寄 Email 提醒。</p>
+        <h2>追蹤商品與股票的實際價格</h2>
+        <p>價格即時抓取、看歷史走勢圖；開啟頁面檢查時若達標且已設定 Gmail，會寄 Email 提醒。</p>
     </div>
-    <div id="modeBanner" class="{% if demo %}demo-banner{% else %}real-banner{% endif %}">
-        {% if demo %}🧪 <b>Demo 模式（商品範例資料）</b>：股票已抓 yfinance 實際數據；商品尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換商品真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。
-        {% else %}✅ <b>真實模式</b>：即時抓價中。金鑰只存在你自己的瀏覽器、伺服器不儲存；共用電腦用完請按清除。{% endif %}
-    </div>
+    <div id="modeBanner" class="real-banner">📡 <b>實際數據</b>：股價來自 yfinance、商品價即時抓取來源網站；抓不到會顯示「無法取得」，不顯示範例或模擬資料。</div>
 
     <!-- 使用者自備金鑰設定 -->
     <div class="glass-card" id="settingsCard">
-        <h4>🔐 設定你自己的金鑰（啟用真實抓價）</h4>
+        <h4>🔐 設定你自己的金鑰（AI 分析與達標寄信）</h4>
         <p class="settings-note">
             🔒 <b>金鑰只存在你自己的瀏覽器</b>（localStorage），<b>伺服器不儲存</b>、不寫入資料庫；每次請求透過連線傳給伺服器當次使用，用完即丟。<br>
             🧹 <b>清除瀏覽器資料，金鑰就消失</b>，需要時重新填寫即可。<b>共用電腦請勿儲存</b>，用完務必按「清除金鑰」。<br>
-            只填 Anthropic 也能真實股價＋AI 分析；Gmail 只負責價格達標寄信。都沒填就是 Demo 範例模式。
+            股價與商品價不需要金鑰就會抓實際數據；Anthropic 金鑰用於 AI 分析，Gmail 用於達標寄信。沒填金鑰時，對應功能會直接顯示未設定。
         </p>
         <div class="settings-grid">
             <div>
@@ -340,8 +337,8 @@
         </div>
         <div class="col-4">
             <div class="stat-card h-100 d-flex flex-column justify-content-center">
-                <div class="stat-label">系統狀態</div>
-                <div class="stat-value" style="font-size:1.1rem;line-height:1.5">🟢<br><span style="font-size:0.8rem;font-weight:600;color:#34d399">Online</span></div>
+                <div class="stat-label">股價來源</div>
+                <div class="stat-value" style="font-size:1.1rem;line-height:1.5">yfinance</div>
             </div>
         </div>
     </div>
@@ -385,7 +382,7 @@
                     {% endif %}
                     {% for p in products %}
                     <tr>
-                        <td>{{ p.name }}{% if p.demo %} <span class="badge" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3)">範例</span>{% endif %}</td>
+                        <td>{{ p.name }}</td>
                         <td>{% if p.price %}NT$ {{ p.price }}{% else %}<span class="flat">無法取得</span>{% endif %}</td>
                         <td>{% if p.target %}NT$ {{ p.target }}{% else %}<span class="flat">未設定</span>{% endif %}</td>
                         <td>
@@ -591,13 +588,8 @@ function escapeHtml(text) {
 }
 function updateModeBanner(demo) {
     const banner = document.getElementById("modeBanner");
-    if (demo) {
-        banner.className = "demo-banner";
-        banner.innerHTML = "🧪 <b>Demo 模式（商品範例資料）</b>：股票已抓 yfinance 實際數據；商品尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換商品真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。";
-    } else {
-        banner.className = "real-banner";
-        banner.innerHTML = "✅ <b>真實模式</b>：使用你瀏覽器裡的金鑰即時抓價。金鑰只存在你自己的瀏覽器、伺服器不儲存；清除瀏覽器資料即消失，共用電腦用完請按清除。";
-    }
+    banner.className = "real-banner";
+    banner.innerHTML = "📡 <b>實際數據</b>：股價來自 yfinance、商品價即時抓取來源網站；抓不到會顯示「無法取得」，不顯示範例或模擬資料。";
 }
 function renderProducts(rows) {
     const tbody = document.getElementById("productTableBody");
@@ -619,8 +611,7 @@ function renderProducts(rows) {
             status = `<span class="badge" style="background:rgba(100,116,139,0.18);color:#64748b">無法取得</span>`;
         else
             status = `<span class="badge" style="background:rgba(239,68,68,0.13);color:#f87171;border:1px solid rgba(239,68,68,0.23)">❌ 未達標</span>`;
-        const demoBadge = p.demo ? ` <span class="badge" style="background:rgba(251,191,36,0.15);color:#fbbf24;border:1px solid rgba(251,191,36,0.3)">範例</span>` : "";
-        return `<tr><td>${name}${demoBadge}</td><td>${price}</td><td>${target}</td><td>${change}</td><td>${status}</td>
+                return `<tr><td>${name}</td><td>${price}</td><td>${target}</td><td>${change}</td><td>${status}</td>
             <td><button class="btn btn-soft btn-blue me-1" onclick="loadProductChart('${name.replace(/'/g, "\\'")}')">圖表</button>
             <button class="btn btn-soft btn-red" onclick="delProduct('${name.replace(/'/g, "\\'")}')">刪除</button></td></tr>`;
     }).join("");
@@ -666,13 +657,13 @@ async function saveKeys() {
         return;
     }
     if (!k.gmailUser && !k.anthropic) {
-        showFormMsg("settingsMsg", "請至少填一組金鑰（Gmail 或 Anthropic），或維持 Demo 模式", false);
+        showFormMsg("settingsMsg", "請至少填一組金鑰（Gmail 或 Anthropic）再儲存", false);
         return;
     }
     localStorage.setItem(LS.gmailUser, k.gmailUser);
     localStorage.setItem(LS.gmailPass, k.gmailPass);
     localStorage.setItem(LS.anthropic, k.anthropic);
-    showFormMsg("settingsMsg", "✅ 已儲存到你自己的瀏覽器（伺服器不儲存），切換為真實模式抓價中...", true);
+    showFormMsg("settingsMsg", "✅ 已儲存到你自己的瀏覽器（伺服器不儲存）", true);
     await refreshProducts();
     loadStockList();
 }
@@ -706,7 +697,7 @@ async function clearKeys() {
     document.getElementById("setGmailUser").value = "";
     document.getElementById("setGmailPass").value = "";
     document.getElementById("setAnthropic").value = "";
-    showFormMsg("settingsMsg", "🧹 金鑰已從你的瀏覽器清除，回到 Demo 範例模式", true);
+    showFormMsg("settingsMsg", "🧹 金鑰已從你的瀏覽器清除；AI 分析與達標寄信將顯示未設定", true);
     await refreshProducts();
     loadStockList();
 }
