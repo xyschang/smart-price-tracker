@@ -504,6 +504,8 @@
                 <button class="range-btn" data-period="2y" onclick="setPeriod('2y',this)">2年</button>
                 <label class="trend-meta" style="margin-left:6px"><input type="checkbox" id="autoRefresh" checked onchange="toggleAutoRefresh()"> 即時更新（30秒）</label>
                 <button class="range-btn" onclick="refreshTrend()">↻ 立即更新</button>
+                <label class="trend-meta" style="margin-left:6px"><input type="checkbox" id="showMA" checked onchange="drawTrend()"> 均線 MA5/10/20</label>
+                <label class="trend-meta"><input type="checkbox" id="showVol" checked onchange="drawTrend()"> 量能</label>
                 <select id="periodSelect" style="display:none"><option value="3mo" selected>3mo</option></select>
             </div>
             <div class="trend-legend" id="trendLegend"></div>
@@ -1072,15 +1074,64 @@ function drawTrend(hoverIndex) {
     }
     if (single) {
         const rows = series[0], step = iw/Math.max(1,rows.length);
-        const bw = Math.max(2, Math.min(14, step*0.62));
+        const showVol = document.getElementById("showVol")?.checked !== false;
+        const showMA = document.getElementById("showMA")?.checked !== false;
+        const volH = showVol ? ih*0.18 : 0;
+        const priceH = ih - volH - (showVol?10:0);
+        const yp = v => pad.t + (max-v)/(max-min)*priceH;
+        // 重畫價格區格線對齊 yp
+        ctx.clearRect(0, pad.t-2, W, ih+4);
+        ctx.font = "11px Arial"; ctx.textAlign = "right";
+        for (let i=0;i<=5;i++) {
+            const v = min+(max-min)*i/5, yy = yp(v);
+            ctx.strokeStyle = "rgba(99,179,237,0.10)";
+            ctx.beginPath(); ctx.moveTo(pad.l,yy); ctx.lineTo(W-pad.r,yy); ctx.stroke();
+            ctx.fillStyle = "#64748b"; ctx.fillText(v.toFixed(v<100?1:0), pad.l-8, yy+4);
+        }
+        // 蠟燭：寬度填滿步距 72%，一根接一根不留大空隙
+        const bw = Math.max(2, step*0.72);
         rows.forEach((r,i) => {
             const x = pad.l + step*(i+0.5);
             const up = r.close >= r.open, color = up ? "#f87171" : "#34d399";
             ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(x,y(r.high)); ctx.lineTo(x,y(r.low)); ctx.stroke();
-            const top = y(Math.max(r.open,r.close)), bot = y(Math.min(r.open,r.close));
+            ctx.beginPath(); ctx.moveTo(x,yp(r.high)); ctx.lineTo(x,yp(r.low)); ctx.stroke();
+            const top = yp(Math.max(r.open,r.close)), bot = yp(Math.min(r.open,r.close));
             ctx.fillRect(x-bw/2, top, bw, Math.max(1.5, bot-top));
         });
+        // 均線 MA5/10/20
+        if (showMA) {
+            [[5,"#fbbf24"],[10,"#63b3ed"],[20,"#a78bfa"]].forEach(([n,color]) => {
+                if (rows.length < n) return;
+                ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
+                let started=false;
+                rows.forEach((r,i) => {
+                    if (i < n-1) return;
+                    const ma = rows.slice(i-n+1,i+1).reduce((a,b)=>a+b.close,0)/n;
+                    const x = pad.l + step*(i+0.5);
+                    started ? ctx.lineTo(x,yp(ma)) : ctx.moveTo(x,yp(ma)); started=true;
+                });
+                ctx.stroke();
+            });
+            ctx.textAlign="left"; ctx.font="11px Arial";
+            [["MA5","#fbbf24"],["MA10","#63b3ed"],["MA20","#a78bfa"]].forEach(([t,c],i)=>{
+                ctx.fillStyle=c; ctx.fillText(t, pad.l+8+i*52, pad.t+14);
+            });
+        }
+        // 量能副圖
+        if (showVol) {
+            const vTop = pad.t + priceH + 10, vBot = pad.t + ih;
+            const vmax = Math.max(...rows.map(r=>r.volume||0), 1);
+            ctx.strokeStyle="rgba(99,179,237,0.18)";
+            ctx.beginPath(); ctx.moveTo(pad.l,vTop); ctx.lineTo(W-pad.r,vTop); ctx.stroke();
+            rows.forEach((r,i) => {
+                const x = pad.l + step*(i+0.5);
+                const h = (r.volume||0)/vmax*(vBot-vTop);
+                ctx.fillStyle = r.close>=r.open ? "rgba(248,113,113,0.75)" : "rgba(52,211,153,0.75)";
+                ctx.fillRect(x-bw/2, vBot-h, bw, Math.max(1,h));
+            });
+            ctx.fillStyle="#64748b"; ctx.textAlign="right"; ctx.font="11px Arial";
+            ctx.fillText("量", pad.l-8, vTop+12);
+        }
     } else {
         series.forEach((vals,si) => {
             ctx.strokeStyle = TREND_COLORS[si%8]; ctx.lineWidth = 2; ctx.beginPath();
