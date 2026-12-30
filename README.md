@@ -200,6 +200,14 @@ python3 -m venv .venv
 
 ## 📸 截圖
 
+![熱門追蹤股票列表](screenshots/popular-stocks.svg)
+
+熱門追蹤股票列表：台股熱門、ETF 與美股熱門即時價格與漲跌，可勾選比較、看 K 線或加入追蹤（截圖當下價格以實際抓取結果為準）。
+
+![2330 台積電 K 線圖](screenshots/2330-kline.svg)
+
+2330 台積電 K 線圖：單一查看顯示 K 線與量能、MA5/10/20 均線，可切換時間區間並即時更新，數據來源 yfinance 實際數據；勾選多支時改用折線比較。
+
 | 桌面 | 手機（390px） |
 |---|---|
 | ![桌面版](docs/screenshots/after-desktop.png) | ![手機版](docs/screenshots/after-mobile390.png) |
