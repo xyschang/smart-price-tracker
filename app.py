@@ -227,10 +227,71 @@ def stock_delete():
     save_stocks([s for s in load_stocks() if s["symbol"] != symbol])
     return jsonify({"status":"deleted"})
 
+POPULAR_STOCKS = [
+    {"symbol":"2330.TW","name":"台積電","group":"台股熱門"},
+    {"symbol":"2317.TW","name":"鴻海","group":"台股熱門"},
+    {"symbol":"2454.TW","name":"聯發科","group":"台股熱門"},
+    {"symbol":"2308.TW","name":"台達電","group":"台股熱門"},
+    {"symbol":"2382.TW","name":"廣達","group":"台股熱門"},
+    {"symbol":"3711.TW","name":"日月光投控","group":"台股熱門"},
+    {"symbol":"2303.TW","name":"聯電","group":"台股熱門"},
+    {"symbol":"2412.TW","name":"中華電","group":"台股熱門"},
+    {"symbol":"2881.TW","name":"富邦金","group":"台股熱門"},
+    {"symbol":"2882.TW","name":"國泰金","group":"台股熱門"},
+    {"symbol":"2891.TW","name":"中信金","group":"台股熱門"},
+    {"symbol":"2002.TW","name":"中鋼","group":"台股熱門"},
+    {"symbol":"2603.TW","name":"長榮","group":"台股熱門"},
+    {"symbol":"0050.TW","name":"元大台灣50","group":"ETF"},
+    {"symbol":"0056.TW","name":"元大高股息","group":"ETF"},
+    {"symbol":"00878.TW","name":"國泰永續高股息","group":"ETF"},
+    {"symbol":"00919.TW","name":"群益台灣精選高息","group":"ETF"},
+    {"symbol":"NVDA","name":"NVIDIA","group":"美股熱門"},
+    {"symbol":"AAPL","name":"Apple","group":"美股熱門"},
+    {"symbol":"MSFT","name":"Microsoft","group":"美股熱門"},
+    {"symbol":"TSLA","name":"Tesla","group":"美股熱門"},
+    {"symbol":"AMD","name":"AMD","group":"美股熱門"},
+    {"symbol":"AMZN","name":"Amazon","group":"美股熱門"},
+    {"symbol":"GOOGL","name":"Alphabet","group":"美股熱門"},
+    {"symbol":"META","name":"Meta","group":"美股熱門"},
+]
+POPULAR_NAMES = {s["symbol"]: s["name"] for s in POPULAR_STOCKS}
+
+def stock_quote(yf, sym):
+    info = yf.Ticker(sym).fast_info
+    price = round(float(info.last_price), 2) if info.last_price else None
+    prev = round(float(info.previous_close), 2) if info.previous_close else None
+    chg = round(price - prev, 2) if price is not None and prev else None
+    pct = round(chg / prev * 100, 2) if chg is not None and prev else None
+    return {"symbol": sym, "name": POPULAR_NAMES.get(sym, sym),
+            "price": price, "prev_close": prev, "change": chg,
+            "change_pct": pct, "source": "yfinance"}
+
+@app.route("/api/stock/popular")
+def stock_popular():
+    """熱門追蹤清單：名稱固定、價格即時抓 yfinance（逐支容錯）。"""
+    try:
+        import yfinance as yf
+    except ImportError:
+        return jsonify({"error": "yfinance not installed"}), 500
+    tracked = {s["symbol"] for s in load_stocks()}
+    def fetch(item):
+        try:
+            row = stock_quote(yf, item["symbol"])
+        except Exception:
+            row = {"symbol": item["symbol"], "name": item["name"],
+                   "price": None, "prev_close": None, "change": None,
+                   "change_pct": None, "source": "yfinance"}
+        row["group"] = item["group"]
+        row["tracked"] = item["symbol"] in tracked
+        return row
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        result = list(pool.map(fetch, POPULAR_STOCKS))
+    return jsonify(result)
+
 @app.route("/api/stock/list")
 def stock_list():
-    if is_demo(request_keys()):
-        return jsonify(demo_stock_list())
+    # 股票永遠抓實際數據，不因商品 Demo 模式改用模擬走勢
     try:
         import yfinance as yf
     except ImportError:
@@ -239,32 +300,49 @@ def stock_list():
     for s in load_stocks():
         sym = s["symbol"]
         try:
-            info  = yf.Ticker(sym).fast_info
-            price = round(info.last_price, 2)     if info.last_price     else None
-            prev  = round(info.previous_close, 2) if info.previous_close else None
-            chg   = round(price - prev, 2)         if price and prev      else None
-            pct   = round(chg / prev * 100, 2)     if chg and prev        else None
-            if price: save_stock(sym, price)
-            result.append({"symbol":sym,"price":price,"prev_close":prev,
-                           "change":chg,"change_pct":pct})
-        except Exception as e:
-            result.append({"symbol":sym,"price":None,"error":str(e)})
+            row = stock_quote(yf, sym)
+            if row["price"]: save_stock(sym, row["price"])
+            result.append(row)
+        except Exception:
+            result.append({"symbol": sym, "name": POPULAR_NAMES.get(sym, sym),
+                           "price": None, "error": "無法取得即時股價"})
     return jsonify(result)
 
+# InTouch Trend 式時間區間：短區間用盤中粒度，長區間用日K
+PERIOD_INTERVAL = {
+    "1d": "5m", "5d": "15m", "1mo": "1d", "3mo": "1d",
+    "6mo": "1d", "1y": "1d", "2y": "1wk",
+}
 PERIOD_DAYS = {"1mo": 22, "3mo": 66, "6mo": 132, "1y": 260, "2y": 520}
 
 @app.route("/api/stock/history/<symbol>")
 def stock_history(symbol):
+    """實際 OHLCV：單支前端畫 K 線，多支取 close 畫折線。"""
     period = request.args.get("period", "3mo")
-    if period not in PERIOD_DAYS: period = "3mo"
-    if is_demo(request_keys()):
-        return jsonify(demo_stock_series(symbol, days=PERIOD_DAYS[period]))
+    if period not in PERIOD_INTERVAL: period = "3mo"
     try:
         import yfinance as yf
-        hist = yf.Ticker(symbol.upper()).history(period=period)
-        return jsonify([{"time": str(d.date()), "price": round(r["Close"],2)}
-                        for d, r in hist.iterrows()])
-    except Exception as e:
+        hist = yf.Ticker(symbol.upper()).history(
+            period=period, interval=PERIOD_INTERVAL[period], auto_adjust=False)
+        if hist.empty:
+            return jsonify({"error": "查無此股票資料，請確認代號（台股需加 .TW）"}), 404
+        rows = []
+        for d, r in hist.iterrows():
+            if r["Close"] != r["Close"]:  # NaN
+                continue
+            stamp = d.strftime("%Y-%m-%d %H:%M") if period in ("1d", "5d") \
+                else str(d.date())
+            rows.append({
+                "time": stamp,
+                "open": round(float(r["Open"]), 2),
+                "high": round(float(r["High"]), 2),
+                "low": round(float(r["Low"]), 2),
+                "close": round(float(r["Close"]), 2),
+                "price": round(float(r["Close"]), 2),
+                "volume": int(r["Volume"]) if r["Volume"] == r["Volume"] else 0,
+            })
+        return jsonify(rows)
+    except Exception:
         return jsonify({"error": "無法取得股票歷史資料，請確認代號或稍後再試"}), 502
 
 # ── AI 分析 ──
@@ -302,11 +380,6 @@ def demo_ai_text(stats):
 def stock_ai(symbol):
     keys = request_keys()
     try:
-        if is_demo(keys):
-            closes = [p["price"] for p in demo_stock_series(symbol, days=66)]
-            stats = compute_stats(symbol, closes)
-            return jsonify({"stats": stats, "ai": demo_ai_text(stats), "demo": True})
-
         import yfinance as yf
         ticker = yf.Ticker(symbol.upper())
         hist   = ticker.history(period="3mo")
@@ -327,7 +400,7 @@ def stock_ai(symbol):
         chg_1w, chg_1m = stats["chg_1w"], stats["chg_1m"]
 
         # Claude API
-        client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+        client = anthropic.Anthropic(api_key=anthropic_key)
         prompt = f"""你是一位專業股票分析師，請根據以下數據給出繁體中文分析建議（200字以內）：
 
 股票代號：{symbol.upper()}

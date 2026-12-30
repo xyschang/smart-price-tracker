@@ -214,6 +214,24 @@
         .form-msg.error { display:block; color:#f87171; }
         .form-msg.ok { display:block; color:#34d399; }
 
+        /* Trend / 熱門列表（2026-12-30 美化） */
+        .glass-card{box-shadow:0 18px 45px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04)}
+        .trend-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+        .range-btn{background:rgba(30,41,59,.9);border:1px solid rgba(99,179,237,.2);color:#94a3b8;border-radius:999px;padding:5px 13px;font-size:.82rem;font-weight:700;cursor:pointer}
+        .range-btn.active{background:linear-gradient(135deg,#0369a1,#0e7490);color:#fff;border-color:transparent}
+        .trend-note{color:#fbbf24;font-size:.84rem;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:9px;padding:8px 12px;margin-bottom:12px}
+        .trend-meta{color:#64748b;font-size:.8rem}
+        .trend-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.83rem;margin:8px 0}
+        #trendCanvas{width:100%;height:400px;display:block;background:linear-gradient(180deg,rgba(2,6,23,.72),rgba(15,23,42,.45));border:1px solid rgba(99,179,237,.14);border-radius:12px;touch-action:pan-y}
+        .popular-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:none;color:#93c5fd;font-weight:800;font-size:1rem;cursor:pointer;padding:2px 0}
+        .popular-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:14px}
+        .popular-item{background:rgba(30,41,59,.72);border:1px solid rgba(99,179,237,.12);border-radius:12px;padding:12px;transition:.18s}
+        .popular-item:hover{transform:translateY(-2px);border-color:rgba(99,179,237,.38)}
+        .popular-item label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+        .popular-name{font-weight:800;color:#e2e8f0}
+        .popular-group{color:#64748b;font-size:.75rem}
+        @media(max-width:768px){ #trendCanvas{height:300px}.popular-grid{grid-template-columns:1fr 1fr}}
+
         /* Scrollbar */
         ::-webkit-scrollbar { width:5px; }
         ::-webkit-scrollbar-track { background:#0a0e1a; }
@@ -263,7 +281,7 @@
         <p>追蹤商品與股票價格、看歷史走勢圖，降到目標價就寄 Email 提醒。</p>
     </div>
     <div id="modeBanner" class="{% if demo %}demo-banner{% else %}real-banner{% endif %}">
-        {% if demo %}🧪 <b>Demo 模式（範例資料）</b>：尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換為真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。
+        {% if demo %}🧪 <b>Demo 模式（商品範例資料）</b>：股票已抓 yfinance 實際數據；商品尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換商品真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。
         {% else %}✅ <b>真實模式</b>：即時抓價中。金鑰只存在你自己的瀏覽器、伺服器不儲存；共用電腦用完請按清除。{% endif %}
     </div>
 
@@ -434,6 +452,17 @@
             <div class="form-msg" id="stockFormMsg"></div>
         </div>
 
+        <!-- 熱門追蹤（可展開） -->
+        <div class="glass-card">
+            <button class="popular-toggle" id="popularToggle" aria-expanded="false" onclick="togglePopular()">
+                <span>🔥 熱門追蹤股票</span><span id="popularArrow">展開 ▾</span>
+            </button>
+            <div id="popularBody" style="display:none">
+                <p class="trend-meta">大多數人常追蹤的台股、ETF 與美股。勾選 1 支看 K 線，勾選多支同時看折線；按「追蹤」加入下方清單。</p>
+                <div class="popular-grid" id="popularGrid"><div class="flat">載入熱門股價中...</div></div>
+            </div>
+        </div>
+
         <!-- 即時股價表格 -->
         <div class="glass-card">
             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
@@ -461,28 +490,29 @@
             </div>
         </div>
 
-        <!-- 單支走勢圖 -->
+        <!-- Trend 圖表：單支 K 線 / 多支折線 -->
         <div class="glass-card" id="singleChartCard">
             <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
-                <h4 class="mb-0" id="stockChartTitle">📈 股票走勢圖</h4>
-                <div class="d-flex align-items-center gap-2">
-                    <select id="periodSelect" class="form-select" style="width:auto;font-size:0.85rem" onchange="reloadStockChart()">
-                        <option value="1mo">1 個月</option>
-                        <option value="3mo" selected>3 個月</option>
-                        <option value="6mo">6 個月</option>
-                        <option value="1y">1 年</option>
-                    </select>
-                </div>
+                <h4 class="mb-0" id="stockChartTitle">📈 Trend 走勢圖</h4>
+                <span class="trend-meta" id="trendUpdated">尚未更新</span>
             </div>
-            <div class="chart-wrapper-lg"><canvas id="stockChart"></canvas></div>
+            <div class="trend-note" id="trendModeNote">📌 單一查看時顯示 K 線；同時查看多支時改用折線比較漲跌幅。</div>
+            <div class="trend-toolbar mb-3" id="rangeToolbar">
+                <button class="range-btn" data-period="1d" onclick="setPeriod('1d',this)">今日</button>
+                <button class="range-btn" data-period="5d" onclick="setPeriod('5d',this)">5日</button>
+                <button class="range-btn" data-period="1mo" onclick="setPeriod('1mo',this)">1個月</button>
+                <button class="range-btn active" data-period="3mo" onclick="setPeriod('3mo',this)">3個月</button>
+                <button class="range-btn" data-period="6mo" onclick="setPeriod('6mo',this)">6個月</button>
+                <button class="range-btn" data-period="1y" onclick="setPeriod('1y',this)">1年</button>
+                <button class="range-btn" data-period="2y" onclick="setPeriod('2y',this)">2年</button>
+                <label class="trend-meta" style="margin-left:6px"><input type="checkbox" id="autoRefresh" checked onchange="toggleAutoRefresh()"> 即時更新（30秒）</label>
+                <button class="range-btn" onclick="refreshTrend()">↻ 立即更新</button>
+                <select id="periodSelect" style="display:none"><option value="3mo" selected>3mo</option></select>
+            </div>
+            <div class="trend-legend" id="trendLegend"></div>
+            <canvas id="trendCanvas" width="1000" height="400" aria-label="股票 Trend 圖表"></canvas>
+            <div class="trend-meta mt-2" id="trendReadout">移動滑鼠或手指查看數值</div>
             <div class="chart-msg" id="stockChartMsg"></div>
-        </div>
-
-        <!-- 整合比較圖 -->
-        <div class="glass-card" id="compareChartCard" style="display:none">
-            <h4>🔀 多股比較圖（標準化 %）</h4>
-            <div class="chart-wrapper-lg"><canvas id="compareChart"></canvas></div>
-            <small style="color:#475569;margin-top:8px;display:block">以各股起始日收盤價為基準，顯示相對漲跌幅，方便跨股票比較</small>
         </div>
 
         <!-- AI 分析 -->
@@ -563,7 +593,7 @@ function updateModeBanner(demo) {
     const banner = document.getElementById("modeBanner");
     if (demo) {
         banner.className = "demo-banner";
-        banner.innerHTML = "🧪 <b>Demo 模式（範例資料）</b>：尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換為真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。";
+        banner.innerHTML = "🧪 <b>Demo 模式（商品範例資料）</b>：股票已抓 yfinance 實際數據；商品尚未設定你的金鑰。在下方設定面板填入你自己的 Gmail／Anthropic 金鑰，即切換商品真實抓價。金鑰只存在你自己的瀏覽器，伺服器不儲存。";
     } else {
         banner.className = "real-banner";
         banner.innerHTML = "✅ <b>真實模式</b>：使用你瀏覽器裡的金鑰即時抓價。金鑰只存在你自己的瀏覽器、伺服器不儲存；清除瀏覽器資料即消失，共用電腦用完請按清除。";
@@ -873,7 +903,7 @@ async function loadStockList() {
             pctH = `<span class="${cls}">${ar} ${Math.abs(pct)}%</span>`;
         }
         const cbCell = showCb
-            ? `<td><input type="checkbox" class="compare-cb" value="${s.symbol}" id="cb_${s.symbol}"></td>`
+            ? `<td><input type="checkbox" class="compare-cb trend-cb" value="${s.symbol}" onchange="onTrendSelectionChange()" id="cb_${s.symbol}"></td>`
             : `<td style="display:none"></td>`;
         return `<tr>
             ${cbCell}
@@ -923,114 +953,220 @@ async function deleteStock(symbol) {
     loadStockList();
 }
 
+// ── Trend：單支 K 線 / 多支折線（InTouch Trend 式區間＋即時更新）──
+let trendPeriod = localStorage.getItem(LS.period) || "3mo";
+let trendSymbols = [];
+let trendData = {};      // symbol -> OHLC rows
+let trendTimer = null;
+const TREND_COLORS = ["#63b3ed","#f87171","#34d399","#a78bfa","#fbbf24","#fb7185","#22d3ee","#a3e635"];
+
+function setPeriod(period, btn) {
+    trendPeriod = period;
+    localStorage.setItem(LS.period, period);
+    document.querySelectorAll("#rangeToolbar .range-btn[data-period]").forEach(b =>
+        b.classList.toggle("active", b.dataset.period === period));
+    refreshTrend();
+}
+function toggleAutoRefresh() {
+    clearInterval(trendTimer); trendTimer = null;
+    if (document.getElementById("autoRefresh").checked)
+        trendTimer = setInterval(() => { if (!document.hidden) refreshTrend(true); }, 30000);
+}
+async function fetchHistory(symbol) {
+    const res = await apiFetch(`/api/stock/history/${encodeURIComponent(symbol)}?period=${trendPeriod}`);
+    const data = await res.json();
+    if (!res.ok || data.error || !Array.isArray(data)) throw new Error(data.error || "讀取走勢失敗");
+    return data;
+}
 async function loadStockChart(symbol) {
     currentSymbol = symbol;
     localStorage.setItem(LS.lastStock, symbol);
-    const period = document.getElementById("periodSelect").value;
-    localStorage.setItem(LS.period, period);
-
-    document.getElementById("stockChartTitle").textContent = `📈 ${symbol} 走勢圖`;
-    document.getElementById("singleChartCard").style.display = "block";
-    document.getElementById("compareChartCard").style.display = "none";
-
-    showChartMsg("stockChartMsg", "載入走勢資料中...");
-    let data;
+    trendSymbols = [symbol];
+    document.querySelectorAll(".trend-cb").forEach(cb => cb.checked = cb.value === symbol);
+    await refreshTrend();
+}
+async function refreshTrend(silent) {
+    if (!trendSymbols.length && currentSymbol) trendSymbols = [currentSymbol];
+    if (!trendSymbols.length) return;
+    if (!silent) showChartMsg("stockChartMsg", "載入實際股價資料中...");
     try {
-        const res = await apiFetch(`/api/stock/history/${symbol}?period=${period}`);
-        data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error || "讀取走勢失敗");
-    } catch(e) { showChartMsg("stockChartMsg", "❌ " + e.message); return; }
-    if (!data.length) { showChartMsg("stockChartMsg", "查無此股票的歷史資料，請確認代號是否正確（台股需加 .TW）。"); return; }
-    if (!hasChart) { showChartMsg("stockChartMsg", "圖表元件載入失敗（網路問題），股價仍可在上方表格查看。"); return; }
-    showChartMsg("stockChartMsg", "");
-
-    if (stockChart) stockChart.destroy();
-    const prices  = data.map(d=>d.price);
-    const isUp    = prices[prices.length-1] >= prices[0];
-    const lc      = isUp ? "#f87171" : "#34d399";
-    const bgColor = isUp ? "rgba(248,113,113,0.06)" : "rgba(52,211,153,0.06)";
-
-    stockChart = new Chart(document.getElementById("stockChart"),{
-        type:"line",
-        data:{
-            labels: data.map(d=>d.time),
-            datasets:[{
-                label:symbol, data:prices,
-                borderColor:lc, backgroundColor:bgColor,
-                borderWidth:2, tension:0.3, fill:true,
-                pointRadius:2, pointBackgroundColor:lc
-            }]
-        },
-        options: makeChartOptions("")
-    });
+        const entries = await Promise.all(trendSymbols.map(async s => [s, await fetchHistory(s)]));
+        trendData = Object.fromEntries(entries);
+        showChartMsg("stockChartMsg", "");
+        drawTrend();
+        document.getElementById("trendUpdated").textContent =
+            "最後更新 " + new Date().toLocaleTimeString("zh-TW", {hour12:false}) + "（yfinance 實際數據）";
+    } catch(e) { showChartMsg("stockChartMsg", "❌ " + e.message); }
 }
-
-function reloadStockChart() {
-    if (currentSymbol) loadStockChart(currentSymbol);
+function reloadStockChart() { refreshTrend(); }
+function selectedTrendSymbols() {
+    return Array.from(document.querySelectorAll(".trend-cb:checked")).map(cb => cb.value);
 }
-
-// ── 比較模式 ──
+async function onTrendSelectionChange() {
+    const sel = selectedTrendSymbols();
+    if (sel.length) {
+        trendSymbols = sel;
+        currentSymbol = sel[0];
+        localStorage.setItem(LS.lastStock, currentSymbol);
+        await refreshTrend();
+    }
+}
 function toggleCompareMode() {
     compareMode = !compareMode;
-    const thCmp   = document.getElementById("thCompare");
-    const btnCmp  = document.getElementById("btnCompare");
-    thCmp.style.display  = compareMode ? "" : "none";
-    btnCmp.style.display = compareMode ? "" : "none";
+    document.getElementById("thCompare").style.display = compareMode ? "" : "none";
+    document.getElementById("btnCompare").style.display = compareMode ? "" : "none";
     loadStockList();
 }
-
 async function loadCompareChart() {
-    const checked = Array.from(document.querySelectorAll(".compare-cb:checked")).map(cb=>cb.value);
+    const checked = Array.from(document.querySelectorAll(".compare-cb:checked")).map(cb => cb.value);
     if (checked.length < 2) { alert("請至少勾選 2 支股票"); return; }
+    trendSymbols = checked;
+    currentSymbol = checked[0];
+    await refreshTrend();
+    document.getElementById("singleChartCard").scrollIntoView({behavior:"smooth"});
+}
 
-    document.getElementById("compareChartCard").style.display = "block";
-    document.getElementById("singleChartCard").style.display  = "none";
+function drawTrend(hoverIndex) {
+    const canvas = document.getElementById("trendCanvas");
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth || 1000, H = canvas.clientHeight || 400;
+    if (canvas.width !== W*dpr) { canvas.width = W*dpr; canvas.height = H*dpr; }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    const pad = {l:64, r:16, t:18, b:34};
+    const iw = W-pad.l-pad.r, ih = H-pad.t-pad.b;
+    const symbols = trendSymbols.filter(s => trendData[s]?.length);
+    if (!symbols.length) return;
+    const single = symbols.length === 1;
+    document.getElementById("stockChartTitle").textContent =
+        single ? `🕯️ ${symbols[0]} K 線圖` : `🔀 多股 Trend 折線（${symbols.length} 支）`;
+    document.getElementById("trendModeNote").textContent = single
+        ? "📌 目前單一查看：顯示 K 線（開／高／低／收）。勾選多支時會改用折線。"
+        : "📌 目前同時查看多支：使用折線比較漲跌幅。只勾選 1 支時才可看 K 線。";
+    document.getElementById("trendLegend").innerHTML = symbols.map((s,i) => {
+        const rows = trendData[s], last = rows[rows.length-1];
+        const pct = ((last.close-rows[0].close)/rows[0].close*100).toFixed(2);
+        return `<span style="color:${TREND_COLORS[i%8]}">● ${escapeHtml(s)} ${last.close}（${pct>0?"+":""}${pct}%）</span>`;
+    }).join("");
 
-    const period   = document.getElementById("periodSelect").value;
-    const colors   = ["#63b3ed","#f87171","#34d399","#a78bfa","#fbbf24","#fb7185"];
-    const datasets = [];
-
-    for (let i=0; i<checked.length; i++) {
-        const sym = checked[i];
-        const res = await apiFetch(`/api/stock/history/${sym}?period=${period}`);
-        const data = await res.json();
-        if (!data.length) continue;
-
-        const base   = data[0].price;
-        const normed = data.map(d => parseFloat(((d.price - base)/base*100).toFixed(2)));
-        datasets.push({
-            label: sym,
-            data: normed,
-            borderColor: colors[i % colors.length],
-            backgroundColor: "transparent",
-            borderWidth: 2, tension: 0.3,
-            pointRadius: 2
+    // y 範圍：單支用高低，多支用標準化 %
+    let min=Infinity, max=-Infinity;
+    const series = symbols.map(s => {
+        const rows = trendData[s];
+        if (single) { rows.forEach(r=>{min=Math.min(min,r.low);max=Math.max(max,r.high);}); return rows; }
+        const base = rows[0].close;
+        const vals = rows.map(r => (r.close-base)/base*100);
+        vals.forEach(v=>{min=Math.min(min,v);max=Math.max(max,v);});
+        return vals;
+    });
+    if (min===max) { min-=1; max+=1; }
+    const span = max-min; min-=span*0.06; max+=span*0.06;
+    const y = v => pad.t + (max-v)/(max-min)*ih;
+    // grid + y labels
+    ctx.font = "11px Arial"; ctx.textAlign = "right";
+    for (let i=0;i<=5;i++) {
+        const v = min+(max-min)*i/5, yy = y(v);
+        ctx.strokeStyle = "rgba(99,179,237,0.10)";
+        ctx.beginPath(); ctx.moveTo(pad.l,yy); ctx.lineTo(W-pad.r,yy); ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(single ? v.toFixed(v<100?1:0) : v.toFixed(1)+"%", pad.l-8, yy+4);
+    }
+    const labels = trendData[symbols[0]];
+    ctx.textAlign = "center";
+    for (let i=0;i<6;i++) {
+        const idx = Math.min(labels.length-1, Math.floor(i*(labels.length-1)/5));
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(String(labels[idx].time).slice(5), pad.l+iw*idx/Math.max(1,labels.length-1), H-10);
+    }
+    if (single) {
+        const rows = series[0], step = iw/Math.max(1,rows.length);
+        const bw = Math.max(2, Math.min(14, step*0.62));
+        rows.forEach((r,i) => {
+            const x = pad.l + step*(i+0.5);
+            const up = r.close >= r.open, color = up ? "#f87171" : "#34d399";
+            ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x,y(r.high)); ctx.lineTo(x,y(r.low)); ctx.stroke();
+            const top = y(Math.max(r.open,r.close)), bot = y(Math.min(r.open,r.close));
+            ctx.fillRect(x-bw/2, top, bw, Math.max(1.5, bot-top));
+        });
+    } else {
+        series.forEach((vals,si) => {
+            ctx.strokeStyle = TREND_COLORS[si%8]; ctx.lineWidth = 2; ctx.beginPath();
+            vals.forEach((v,i) => {
+                const x = pad.l + iw*i/Math.max(1,vals.length-1);
+                i===0 ? ctx.moveTo(x,y(v)) : ctx.lineTo(x,y(v));
+            });
+            ctx.stroke();
         });
     }
+    if (hoverIndex != null && labels[hoverIndex]) {
+        const x = pad.l + iw*hoverIndex/Math.max(1,labels.length-1);
+        ctx.strokeStyle = "rgba(226,232,240,0.35)";
+        ctx.beginPath(); ctx.moveTo(x,pad.t); ctx.lineTo(x,H-pad.b); ctx.stroke();
+        const parts = symbols.map(s => {
+            const r = trendData[s][Math.min(hoverIndex, trendData[s].length-1)];
+            return single
+                ? `${s} ${r.time} 開${r.open} 高${r.high} 低${r.low} 收${r.close} 量${r.volume.toLocaleString()}`
+                : `${s} 收${r.close}`;
+        });
+        document.getElementById("trendReadout").textContent = parts.join("　｜　");
+    }
+    canvas._trendGeom = {pad, iw, count: labels.length};
+}
+document.addEventListener("DOMContentLoaded", () => {
+    const canvas = document.getElementById("trendCanvas");
+    const move = e => {
+        const g = canvas._trendGeom; if (!g) return;
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const ratio = (clientX-rect.left-g.pad.l)/g.iw;
+        const idx = Math.max(0, Math.min(g.count-1, Math.round(ratio*(g.count-1))));
+        drawTrend(idx);
+    };
+    canvas.addEventListener("mousemove", move);
+    canvas.addEventListener("touchmove", move, {passive:true});
+    window.addEventListener("resize", () => drawTrend());
+    document.querySelectorAll("#rangeToolbar .range-btn[data-period]").forEach(b =>
+        b.classList.toggle("active", b.dataset.period === trendPeriod));
+    toggleAutoRefresh();
+});
 
-    const labels = (await (await apiFetch(`/api/stock/history/${checked[0]}?period=${period}`)).json()).map(d=>d.time);
-
-    if (compareChart) compareChart.destroy();
-    compareChart = new Chart(document.getElementById("compareChart"),{
-        type:"line",
-        data:{ labels, datasets },
-        options:{
-            responsive:true, maintainAspectRatio:false,
-            plugins:{
-                legend:{ labels:{ color:"#94a3b8" } },
-                tooltip:{
-                    backgroundColor:"rgba(15,23,42,0.92)",
-                    titleColor:"#93c5fd", bodyColor:"#e2e8f0",
-                    borderColor:"rgba(99,179,237,0.2)", borderWidth:1,
-                    callbacks:{ label: ctx=>`${ctx.dataset.label}: ${ctx.parsed.y>0?"+":""}${ctx.parsed.y}%` }
-                }
-            },
-            scales:{
-                x:{ ticks:{color:"#64748b",maxTicksLimit:8}, grid:{color:"rgba(99,179,237,0.05)"} },
-                y:{ ticks:{ color:"#64748b", callback:v=>(v>0?"+":"")+v+"%" }, grid:{color:"rgba(99,179,237,0.06)"} }
-            }
-        }
-    });
+// ── 熱門追蹤列表 ──
+let popularLoaded = false;
+async function togglePopular() {
+    const body = document.getElementById("popularBody");
+    const open = body.style.display === "none";
+    body.style.display = open ? "block" : "none";
+    document.getElementById("popularToggle").setAttribute("aria-expanded", open);
+    document.getElementById("popularArrow").textContent = open ? "收合 ▴" : "展開 ▾";
+    if (open && !popularLoaded) { popularLoaded = true; await loadPopular(); }
+}
+async function loadPopular() {
+    const grid = document.getElementById("popularGrid");
+    try {
+        const res = await apiFetch("/api/stock/popular");
+        const rows = await res.json();
+        if (!res.ok || !Array.isArray(rows)) throw new Error(rows.error || "載入失敗");
+        grid.innerHTML = rows.map(s => {
+            const cls = s.change>0?"up":s.change<0?"down":"flat";
+            const chg = s.change!=null ? `<span class="${cls}">${s.change>0?"▲":s.change<0?"▼":""} ${Math.abs(s.change)} (${Math.abs(s.change_pct)}%)</span>` : `<span class="flat">—</span>`;
+            return `<div class="popular-item">
+                <label><input type="checkbox" class="compare-cb trend-cb" value="${s.symbol}" onchange="onTrendSelectionChange()">
+                <span><span class="popular-name">${escapeHtml(s.name)}</span> <span class="symbol-badge">${s.symbol}</span><br>
+                <span class="popular-group">${escapeHtml(s.group)}</span></span></label>
+                <div style="margin:8px 0"><b>${s.price ?? "—"}</b>　${chg}</div>
+                <button class="btn btn-soft btn-blue" onclick="loadStockChart('${s.symbol}')">K 線</button>
+                <button class="btn btn-soft btn-green" onclick="trackPopular('${s.symbol}',this)">${s.tracked?"已追蹤":"＋追蹤"}</button>
+            </div>`;
+        }).join("");
+    } catch(e) { grid.innerHTML = `<div style="color:#f87171">❌ 熱門列表載入失敗：${escapeHtml(e.message)}</div>`; }
+}
+async function trackPopular(symbol, btn) {
+    await apiFetch("/api/stock/add",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({symbol})});
+    btn.textContent = "已追蹤";
+    loadStockList();
 }
 
 // ── AI 分析 ──
@@ -1143,7 +1279,7 @@ function makeChartOptions(unit) {
 (function restoreState() {
     const savedPeriod = localStorage.getItem(LS.period);
     if (savedPeriod) {
-        document.getElementById("periodSelect").value = savedPeriod;
+        trendPeriod = savedPeriod;
     }
     // 回填已存金鑰（只從自己瀏覽器讀，不顯示給伺服器以外的任何人）
     const k = storedKeys();
